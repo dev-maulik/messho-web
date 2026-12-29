@@ -24,7 +24,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-2xs h-[93px] md:h-[57px] flex flex-col justify-between">
       {/* Row 1: App-style Top Bar */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2.5 pb-1.5 flex items-center justify-between gap-3">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2.5 pb-1.5 flex items-center justify-between gap-3">
         {/* Left: Meesho Logo */}
         <div className="flex items-center gap-2.5 flex-shrink-0">
           <MeeshoLogo size="sm" variant="badge" />
