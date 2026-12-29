@@ -202,7 +202,7 @@ function HomeContent() {
       )}
 
       {/* Exact Meesho 4-Column Bar: Sort | Category | Gender | Filters */}
-      <div className="sticky top-[102px] md:top-[58px] z-30 bg-white border-y border-gray-200 mt-2">
+      <div className="sticky top-[93px] md:top-[57px] z-30 bg-white border-y border-gray-200 mt-2">
         <div className="max-w-7xl mx-auto grid grid-cols-4 divide-x divide-gray-200 text-xs font-semibold text-gray-800">
           <button
             onClick={() => setActiveSheet(activeSheet === "sort" ? null : "sort")}
