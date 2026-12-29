@@ -15,6 +15,8 @@ import {
   ArrowLeft,
   MapPin,
   Edit2,
+  Truck,
+  ShieldCheck,
 } from "lucide-react";
 
 declare global {
@@ -32,6 +34,7 @@ export default function CheckoutPage() {
   const router = useRouter();
   const {
     cart,
+    cartCount,
     addresses,
     selectedAddress,
     setSelectedAddress,
@@ -44,7 +47,8 @@ export default function CheckoutPage() {
     recordCompletedOrder,
   } = useCart();
 
-  const [activeStep, setActiveStep] = useState<"address" | "payment">("address");
+  const [activeStep, setActiveStep] = useState<"address" | "payment" | "summary">("address");
+  const [selectedPaytmOption, setSelectedPaytmOption] = useState<"upi" | "wallet" | "card">("upi");
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [isPaytmModalOpen, setIsPaytmModalOpen] = useState(false);
   const [isInitiating, setIsInitiating] = useState(false);
@@ -112,6 +116,10 @@ export default function CheckoutPage() {
       return;
     }
     setActiveStep("payment");
+  };
+
+  const handleProceedToSummary = () => {
+    setActiveStep("summary");
   };
 
   const launchOfficialPaytmCheckout = (
@@ -251,14 +259,26 @@ export default function CheckoutPage() {
     router.push(`/order-success?id=${order.id}`);
   };
 
+  const isPaymentDone = activeStep === "summary";
+  const isAddressDone = activeStep === "payment" || activeStep === "summary";
+
+  const paytmMethodLabel =
+    selectedPaytmOption === "upi"
+      ? "Paytm UPI / QR Code"
+      : selectedPaytmOption === "wallet"
+      ? "Paytm Wallet"
+      : "Debit / Credit Card via Paytm";
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F5F7] pb-24">
-      {/* App-style Top Bar with Steps */}
+      {/* App-style Top Bar with 4-Step Progress */}
       <div className="sticky top-0 z-40 bg-white border-b border-gray-200 px-3 sm:px-6 py-3">
         <div className="max-w-7xl mx-auto flex items-center gap-3">
           <button
             onClick={() => {
-              if (activeStep === "payment") {
+              if (activeStep === "summary") {
+                setActiveStep("payment");
+              } else if (activeStep === "payment") {
                 setActiveStep("address");
               } else {
                 router.back();
@@ -270,70 +290,87 @@ export default function CheckoutPage() {
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="text-sm sm:text-base font-bold text-gray-900 uppercase">
-            {activeStep === "address" ? "DELIVERY ADDRESS" : "PAYMENT & SUMMARY"}
+            {activeStep === "address"
+              ? "DELIVERY ADDRESS"
+              : activeStep === "payment"
+              ? "PAYMENT METHOD"
+              : "ORDER SUMMARY"}
           </h1>
         </div>
 
-        {/* Meesho App 4-Step Progress Bar */}
+        {/* Real Meesho App 4-Step Stepper: 1. Cart -> 2. Address -> 3. Payment -> 4. Summary */}
         <div className="max-w-xl mx-auto mt-3 flex items-center justify-between text-[11px] font-semibold px-2">
-          <Link href="/cart" className="flex flex-col items-center gap-1">
+          {/* Step 1: Cart */}
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="flex flex-col items-center gap-1 cursor-pointer"
+          >
             <span className="w-5 h-5 rounded-full bg-[#540945] text-white text-[10px] font-bold flex items-center justify-center">
               <Check className="w-3 h-3" />
             </span>
             <span className="text-[#540945] font-bold">Cart</span>
-          </Link>
+          </button>
 
           <div className="flex-1 h-[2px] bg-[#540945] mx-2 -mt-4" />
 
+          {/* Step 2: Address */}
           <button
             type="button"
             onClick={() => setActiveStep("address")}
             className="flex flex-col items-center gap-1 cursor-pointer"
           >
             <span className="w-5 h-5 rounded-full bg-[#540945] text-white text-[10px] font-bold flex items-center justify-center">
-              {activeStep === "payment" ? <Check className="w-3 h-3" /> : "2"}
+              {isAddressDone ? <Check className="w-3 h-3" /> : "2"}
             </span>
             <span className="text-[#540945] font-bold">Address</span>
           </button>
 
           <div
             className={`flex-1 h-[2px] mx-2 -mt-4 ${
-              activeStep === "payment" ? "bg-[#540945]" : "bg-gray-200"
+              isAddressDone ? "bg-[#540945]" : "bg-gray-200"
             }`}
           />
 
-          <div className="flex flex-col items-center gap-1">
+          {/* Step 3: Payment */}
+          <button
+            type="button"
+            disabled={!isAddressDone}
+            onClick={() => isAddressDone && setActiveStep("payment")}
+            className="flex flex-col items-center gap-1 cursor-pointer disabled:cursor-default"
+          >
             <span
               className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${
-                activeStep === "payment"
+                isAddressDone
                   ? "bg-[#540945] text-white"
                   : "border border-gray-300 bg-white text-gray-400"
               }`}
             >
-              3
+              {isPaymentDone ? <Check className="w-3 h-3" /> : "3"}
             </span>
-            <span className={activeStep === "payment" ? "text-[#540945] font-bold" : "text-gray-400"}>
+            <span className={isAddressDone ? "text-[#540945] font-bold" : "text-gray-400"}>
               Payment
             </span>
-          </div>
+          </button>
 
           <div
             className={`flex-1 h-[2px] mx-2 -mt-4 ${
-              activeStep === "payment" ? "bg-[#540945]" : "bg-gray-200"
+              isPaymentDone ? "bg-[#540945]" : "bg-gray-200"
             }`}
           />
 
+          {/* Step 4: Summary */}
           <div className="flex flex-col items-center gap-1">
             <span
               className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${
-                activeStep === "payment"
+                isPaymentDone
                   ? "bg-[#540945] text-white"
                   : "border border-gray-300 bg-white text-gray-400"
               }`}
             >
               4
             </span>
-            <span className={activeStep === "payment" ? "text-[#540945] font-bold" : "text-gray-400"}>
+            <span className={isPaymentDone ? "text-[#540945] font-bold" : "text-gray-400"}>
               Summary
             </span>
           </div>
@@ -341,7 +378,7 @@ export default function CheckoutPage() {
       </div>
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 flex-1 w-full">
-        {/* STEP 2: DELIVERY ADDRESS */}
+        {/* ==================== STEP 2: DELIVERY ADDRESS ==================== */}
         {activeStep === "address" && (
           <div className="max-w-2xl mx-auto space-y-3">
             {!showNewAddressForm && addresses.length > 0 && (
@@ -504,16 +541,150 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        {/* STEP 3 & 4: PAYMENT & ORDER SUMMARY */}
+        {/* ==================== STEP 3: PAYMENT METHOD ONLY ==================== */}
         {activeStep === "payment" && (
+          <div className="max-w-2xl mx-auto space-y-3">
+            {/* Paytm Header Banner */}
+            <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
+              <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+                <div className="flex items-center gap-2">
+                  <span className="font-black text-[#002E6E] text-base">
+                    pay<span className="text-[#00B9F5]">tm</span>
+                  </span>
+                  <span className="text-xs font-bold text-gray-800">
+                    Online Payment Options
+                  </span>
+                </div>
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              </div>
+
+              <div className="space-y-2.5">
+                {[
+                  {
+                    id: "upi",
+                    title: "UPI (Paytm / GPay / PhonePe / QR)",
+                    sub: "Instant payment via UPI ID or QR Code",
+                  },
+                  {
+                    id: "wallet",
+                    title: "Paytm Wallet",
+                    sub: "Pay directly from your Paytm Wallet",
+                  },
+                  {
+                    id: "card",
+                    title: "Debit / Credit Card & NetBanking",
+                    sub: "Visa, Mastercard, RuPay & major Indian banks",
+                  },
+                ].map((opt) => {
+                  const isSelected = selectedPaytmOption === opt.id;
+                  return (
+                    <div
+                      key={opt.id}
+                      onClick={() => setSelectedPaytmOption(opt.id as typeof selectedPaytmOption)}
+                      className={`p-3.5 rounded-xl border-2 transition cursor-pointer flex items-center justify-between ${
+                        isSelected
+                          ? "border-[#540945] bg-[#FDF4FA]/40"
+                          : "border-gray-200 hover:border-gray-300"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="radio"
+                          name="paytm_option"
+                          checked={isSelected}
+                          onChange={() =>
+                            setSelectedPaytmOption(opt.id as typeof selectedPaytmOption)
+                          }
+                          className="accent-[#540945]"
+                        />
+                        <div>
+                          <p className="text-xs font-bold text-gray-900">{opt.title}</p>
+                          <p className="text-[11px] text-gray-500 mt-0.5">{opt.sub}</p>
+                        </div>
+                      </div>
+                      <Smartphone className="w-4 h-4 text-[#002E6E] flex-shrink-0" />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Price Details Card */}
+            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
+              <h3 className="text-sm font-bold text-gray-900 pb-2.5 border-b border-gray-100">
+                Price Details ({cartCount} {cartCount === 1 ? "Item" : "Items"})
+              </h3>
+              <div className="space-y-2 py-3 text-xs border-b border-gray-100">
+                <div className="flex justify-between text-gray-600">
+                  <span>Total Product Price</span>
+                  <span>+ ₹{totalMrp}</span>
+                </div>
+                <div className="flex justify-between text-emerald-600 font-medium">
+                  <span>Total Discounts</span>
+                  <span>- ₹{totalDiscount}</span>
+                </div>
+                {couponDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-600 font-medium">
+                    <span>Coupon Discount</span>
+                    <span>- ₹{couponDiscount}</span>
+                  </div>
+                )}
+              </div>
+              <div className="pt-3 flex justify-between items-baseline font-bold text-gray-900">
+                <span className="text-sm">Order Total</span>
+                <span className="text-base text-[#540945]">₹{totalPayable}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== STEP 4: ORDER SUMMARY ==================== */}
+        {activeStep === "summary" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 max-w-5xl mx-auto">
             <div className="lg:col-span-7 space-y-3">
-              {/* Confirmed Delivery Address Card */}
+              {/* Estimated Delivery & Items */}
+              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
+                <div className="flex items-center gap-2 pb-2.5 mb-3 border-b border-gray-100 text-xs font-bold text-gray-800">
+                  <Truck className="w-4 h-4 text-[#540945]" />
+                  <span>Estimated Delivery in 2–3 Days (Free Delivery)</span>
+                </div>
+                <div className="space-y-3">
+                  {cart.map((item) => (
+                    <div
+                      key={`${item.product.id}-${item.selectedSize}`}
+                      className="flex items-center gap-3 text-xs pb-2.5 border-b border-gray-100 last:border-b-0 last:pb-0"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.product.images[0]}
+                        alt=""
+                        className="w-14 h-16 rounded-lg object-cover border border-gray-200 flex-shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-gray-900 truncate">{item.product.name}</p>
+                        <p className="text-gray-500 text-[11px] mt-0.5">
+                          Size: {item.selectedSize} • Qty: {item.quantity}
+                        </p>
+                        <div className="mt-1 flex items-baseline gap-2">
+                          <span className="font-bold text-gray-900">
+                            ₹{item.product.price * item.quantity}
+                          </span>
+                          <span className="text-[11px] text-gray-400 line-through">
+                            ₹{item.product.mrp * item.quantity}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Confirmed Delivery Address */}
               {selectedAddress && (
                 <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs flex items-start justify-between gap-3">
                   <div className="text-xs">
                     <span className="text-[10px] font-bold uppercase text-gray-400 block mb-1">
-                      Delivering To
+                      Delivery Address
                     </span>
                     <p className="font-bold text-gray-900">{selectedAddress.fullName}</p>
                     <p className="text-gray-600 mt-0.5">
@@ -532,75 +703,34 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              {/* Payment Method: Paytm Only */}
-              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
-                <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
-                  Select Payment Method
-                </h2>
-                <div className="p-3.5 rounded-xl border-2 border-[#002E6E] bg-blue-50/40 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="radio"
-                      name="payment_option"
-                      checked
-                      readOnly
-                      className="accent-[#002E6E]"
-                    />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-black text-[#002E6E] text-sm">
-                          pay<span className="text-[#00B9F5]">tm</span>
-                        </span>
-                        <span className="text-xs font-bold text-gray-900">
-                          Pay Online (UPI / QR / Wallet / Cards)
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-gray-500 mt-0.5">
-                        Pay securely via Paytm Payment Gateway
-                      </p>
-                    </div>
+              {/* Selected Payment Mode */}
+              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs flex items-center justify-between gap-3">
+                <div className="text-xs">
+                  <span className="text-[10px] font-bold uppercase text-gray-400 block mb-1">
+                    Payment Mode
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-black text-[#002E6E] text-sm">
+                      pay<span className="text-[#00B9F5]">tm</span>
+                    </span>
+                    <span className="font-bold text-gray-900">{paytmMethodLabel}</span>
                   </div>
-                  <Smartphone className="w-5 h-5 text-[#002E6E]" />
                 </div>
-              </div>
-
-              {/* Order Items Summary */}
-              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
-                  Product Summary ({cart.length} {cart.length === 1 ? "Item" : "Items"})
-                </h3>
-                <div className="space-y-3">
-                  {cart.map((item) => (
-                    <div
-                      key={`${item.product.id}-${item.selectedSize}`}
-                      className="flex items-center gap-3 text-xs pb-2.5 border-b border-gray-100 last:border-b-0 last:pb-0"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={item.product.images[0]}
-                        alt=""
-                        className="w-12 h-14 rounded-lg object-cover border border-gray-200 flex-shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-900 truncate">{item.product.name}</p>
-                        <p className="text-gray-500 text-[11px] mt-0.5">
-                          Size: {item.selectedSize} • Qty: {item.quantity}
-                        </p>
-                        <p className="font-bold text-gray-900 mt-0.5">
-                          ₹{item.product.price * item.quantity}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <button
+                  onClick={() => setActiveStep("payment")}
+                  className="text-xs text-[#540945] font-bold flex items-center gap-1 flex-shrink-0 cursor-pointer"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  Change
+                </button>
               </div>
             </div>
 
-            {/* Price Details Summary */}
+            {/* Final Price Details */}
             <div className="lg:col-span-5">
               <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
                 <h3 className="text-sm font-bold text-gray-900 pb-2.5 border-b border-gray-100">
-                  Price Details ({cart.length} {cart.length === 1 ? "Item" : "Items"})
+                  Price Details ({cartCount} {cartCount === 1 ? "Item" : "Items"})
                 </h3>
                 <div className="space-y-2 py-3 text-xs border-b border-gray-100">
                   <div className="flex justify-between text-gray-600">
@@ -657,6 +787,24 @@ export default function CheckoutPage() {
                 </button>
               </>
             )
+          ) : activeStep === "payment" ? (
+            <>
+              <div>
+                <span className="text-base sm:text-lg font-extrabold text-gray-900 block leading-tight">
+                  ₹{totalPayable}
+                </span>
+                <span className="text-[10px] font-bold text-[#002E6E] uppercase">
+                  Paytm Selected
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleProceedToSummary}
+                className="bg-[#540945] hover:bg-[#3D0632] text-white font-bold px-8 py-3 rounded-lg text-sm transition shadow-sm cursor-pointer"
+              >
+                Continue
+              </button>
+            </>
           ) : (
             <>
               <div>
