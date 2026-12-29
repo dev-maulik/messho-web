@@ -3,49 +3,103 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Grid, Snowflake, Package, ShoppingCart } from "lucide-react";
+import { Grid, Snowflake, Package, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
 export default function BottomNav() {
   const pathname = usePathname();
   const { cartCount, orders } = useCart();
 
-  const navItems = [
-    { label: "Home", href: "/", icon: Home },
-    { label: "Winter", href: "/?category=Jackets+%26+Coats", icon: Snowflake, highlight: true },
-    { label: "Categories", href: "/#categories", icon: Grid },
-    { label: "Orders", href: "/order-success", icon: Package, badge: orders.length > 0 ? orders.length : undefined },
-    { label: "Cart", href: "/cart", icon: ShoppingCart, badge: cartCount > 0 ? cartCount : undefined },
-  ];
+  const isHome = pathname === "/";
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 px-2 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+    <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 px-1 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
       <div className="flex items-center justify-around max-w-md mx-auto">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`flex flex-col items-center justify-center py-1 px-2 relative transition cursor-pointer ${
-                isActive ? "text-[#540945]" : item.highlight ? "text-[#FFA800] font-bold" : "text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              <div className="relative">
-                <Icon className={`w-5 h-5 ${isActive ? "stroke-[2.5]" : "stroke-[1.8]"}`} />
-                {item.badge !== undefined && (
-                  <span className="absolute -top-1 -right-2 bg-[#540945] text-white text-[9px] font-bold rounded-full h-3.5 w-3.5 flex items-center justify-center">
-                    {item.badge}
-                  </span>
-                )}
-              </div>
-              <span className={`text-[10px] mt-0.5 ${isActive ? "font-bold text-[#540945]" : "font-medium"}`}>
-                {item.label}
+        {/* 1. Home (Meesho House Icon) */}
+        <Link
+          href="/"
+          className={`flex flex-col items-center justify-center py-0.5 px-2 transition ${
+            isHome ? "text-[#9F2089]" : "text-gray-500"
+          }`}
+        >
+          <div className="w-6 h-6 flex items-center justify-center">
+            {isHome ? (
+              <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none">
+                <path
+                  d="M3 10.5L12 3L21 10.5V20C21 20.55 20.55 21 20 21H4C3.45 21 3 20.55 3 20V10.5Z"
+                  fill="#9F2089"
+                />
+                <path
+                  d="M8.5 17V13C8.5 11.9 9.3 11 10.3 11C11.3 11 12 11.9 12 13V17M12 13C12 11.9 12.8 11 13.8 11C14.8 11 15.5 11.9 15.5 13V17"
+                  stroke="#FFA800"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M3 10.5L12 3L21 10.5V20C21 20.55 20.55 21 20 21H4C3.45 21 3 20.55 3 20V10.5Z" />
+              </svg>
+            )}
+          </div>
+          <span className={`text-[10px] mt-0.5 ${isHome ? "font-bold text-[#9F2089]" : "font-medium"}`}>
+            Home
+          </span>
+        </Link>
+
+        {/* 2. Categories */}
+        <Link
+          href="/#categories"
+          className="flex flex-col items-center justify-center py-0.5 px-2 text-gray-500 hover:text-[#9F2089]"
+        >
+          <Grid className="w-5 h-5 stroke-[1.7]" />
+          <span className="text-[10px] mt-0.5 font-medium">Categories</span>
+        </Link>
+
+        {/* 3. Winter */}
+        <Link
+          href="/?category=Jackets+%26+Coats"
+          className="flex flex-col items-center justify-center py-0.5 px-2 text-gray-500 hover:text-[#9F2089]"
+        >
+          <Snowflake className="w-5 h-5 stroke-[1.7] text-[#540945]" />
+          <span className="text-[10px] mt-0.5 font-semibold text-[#540945]">Winter</span>
+        </Link>
+
+        {/* 4. My Orders */}
+        <Link
+          href="/order-success"
+          className={`flex flex-col items-center justify-center py-0.5 px-2 relative ${
+            pathname === "/order-success" ? "text-[#9F2089]" : "text-gray-500"
+          }`}
+        >
+          <div className="relative">
+            <Package className="w-5 h-5 stroke-[1.7]" />
+            {orders.length > 0 && (
+              <span className="absolute -top-1 -right-2 bg-[#9F2089] text-white text-[9px] font-bold rounded-full h-3.5 w-3.5 flex items-center justify-center">
+                {orders.length}
               </span>
-            </Link>
-          );
-        })}
+            )}
+          </div>
+          <span className="text-[10px] mt-0.5 font-medium">My Orders</span>
+        </Link>
+
+        {/* 5. Cart */}
+        <Link
+          href="/cart"
+          className={`flex flex-col items-center justify-center py-0.5 px-2 relative ${
+            pathname === "/cart" ? "text-[#9F2089]" : "text-gray-500"
+          }`}
+        >
+          <div className="relative">
+            <ShoppingCart className="w-5 h-5 stroke-[1.7]" />
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-2 bg-[#9F2089] text-white text-[9px] font-bold rounded-full h-3.5 w-3.5 flex items-center justify-center">
+                {cartCount}
+              </span>
+            )}
+          </div>
+          <span className="text-[10px] mt-0.5 font-medium">Cart</span>
+        </Link>
       </div>
     </div>
   );
