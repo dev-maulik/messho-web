@@ -261,7 +261,7 @@ export default function CheckoutPage() {
               if (activeStep === "payment") {
                 setActiveStep("address");
               } else {
-                router.push("/cart");
+                router.back();
               }
             }}
             className="p-1 text-gray-700 hover:text-[#540945] cursor-pointer"
