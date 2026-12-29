@@ -12,10 +12,6 @@ import {
   ChevronDown,
   SlidersHorizontal,
   ArrowRight,
-  Snowflake,
-  Flame,
-  Sparkles,
-  TrendingDown,
   X,
 } from "lucide-react";
 import { categoriesList } from "@/data/mockProducts";
@@ -98,50 +94,6 @@ function HomeContent() {
     }
   }, [categoryParam]);
 
-  // Top 4 Winter Banners
-  const top4Banners = [
-    {
-      id: "b1",
-      badge: "HOT SALE",
-      title: "Winter Puffer Jackets",
-      offer: "UP TO 72% OFF",
-      bgGradient: "from-[#540945] via-[#7B1164] to-[#FFA800]",
-      category: "Jackets & Coats",
-      tagColor: "bg-[#FFA800] text-black",
-      icon: Snowflake,
-    },
-    {
-      id: "b2",
-      badge: "COZY WEAR",
-      title: "Heavy Fleece Hoodies",
-      offer: "STARTING ₹399",
-      bgGradient: "from-[#1E3A8A] via-[#2563EB] to-[#60A5FA]",
-      category: "Hoodies & Sweatshirts",
-      tagColor: "bg-blue-200 text-blue-900",
-      icon: Flame,
-    },
-    {
-      id: "b3",
-      badge: "KASHMIRI",
-      title: "Pashmina Shawls",
-      offer: "STARTING ₹319",
-      bgGradient: "from-[#831843] via-[#BE185D] to-[#F472B6]",
-      category: "Shawls & Stoles",
-      tagColor: "bg-pink-200 text-pink-900",
-      icon: Sparkles,
-    },
-    {
-      id: "b4",
-      badge: "COMFORT",
-      title: "Mink Blankets & Quilts",
-      offer: "STARTING ₹449",
-      bgGradient: "from-[#064E3B] via-[#059669] to-[#34D399]",
-      category: "Blankets & Quilts",
-      tagColor: "bg-emerald-200 text-emerald-900",
-      icon: TrendingDown,
-    },
-  ];
-
   // Filtered products list
   const filteredProducts = useMemo(() => {
     return products
@@ -221,9 +173,9 @@ function HomeContent() {
         </div>
       </div>
 
-      {/* Sale Coming Soon / Winter Maha Sale Banner + Top 4 Banners */}
+      {/* Sale Coming Soon / Winter Maha Sale Banner */}
       {!searchParam && (
-        <section className="px-2.5 sm:px-3 pt-2 pb-1 max-w-7xl mx-auto w-full space-y-2">
+        <section className="px-2.5 sm:px-3 pt-2 pb-1 max-w-7xl mx-auto w-full">
           {/* Sleek Meesho Maha Sale Strip */}
           <div
             onClick={() => setSelectedCategory("All")}
@@ -245,37 +197,6 @@ function HomeContent() {
             <div className="w-7 h-7 rounded-full bg-white text-[#6D071A] flex items-center justify-center flex-shrink-0 shadow-xs">
               <ArrowRight className="w-4 h-4" />
             </div>
-          </div>
-
-          {/* Top 4 Winter Banners */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-            {top4Banners.map((banner) => {
-              const Icon = banner.icon;
-              return (
-                <div
-                  key={banner.id}
-                  onClick={() => setSelectedCategory(banner.category)}
-                  className={`bg-gradient-to-br ${banner.bgGradient} rounded-xl p-2.5 sm:p-3 text-white flex flex-col justify-between shadow-2xs active:scale-[0.98] transition-all cursor-pointer relative overflow-hidden min-h-[92px] sm:min-h-[120px]`}
-                >
-                  <Icon className="w-14 h-14 text-white/10 absolute -right-2 -bottom-2 pointer-events-none" />
-                  <div>
-                    <span
-                      className={`inline-block ${banner.tagColor} text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider mb-1`}
-                    >
-                      {banner.badge}
-                    </span>
-                    <h3 className="font-extrabold text-xs sm:text-sm leading-tight text-white line-clamp-1">
-                      {banner.title}
-                    </h3>
-                  </div>
-                  <div className="mt-1.5 flex items-center justify-between">
-                    <span className="text-[10px] font-black bg-white/20 px-1.5 py-0.5 rounded">
-                      {banner.offer}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </section>
       )}
