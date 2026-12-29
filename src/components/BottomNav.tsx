@@ -10,7 +10,12 @@ export default function BottomNav() {
   const pathname = usePathname();
   const { cartCount, orders } = useCart();
 
+  const confirmedOrdersCount = orders.filter(
+    (o) => o.paymentStatus === "PAID" || o.paymentStatus === "COD"
+  ).length;
+
   const isHome = pathname === "/";
+  const isCategories = pathname === "/categories";
   const isOrders = pathname === "/orders" || pathname === "/order-success";
   const isCart = pathname === "/cart";
 
@@ -51,11 +56,15 @@ export default function BottomNav() {
 
         {/* 2. Categories */}
         <Link
-          href="/#categories"
-          className="flex flex-col items-center justify-center py-0.5 text-gray-500 hover:text-[#9F2089]"
+          href="/categories"
+          className={`flex flex-col items-center justify-center py-0.5 transition ${
+            isCategories ? "text-[#9F2089]" : "text-gray-500"
+          }`}
         >
-          <Grid className="w-5 h-5 stroke-[1.7]" />
-          <span className="text-[10px] mt-0.5 font-medium">Categories</span>
+          <Grid className={`w-5 h-5 ${isCategories ? "stroke-[2.2]" : "stroke-[1.7]"}`} />
+          <span className={`text-[10px] mt-0.5 ${isCategories ? "font-bold text-[#9F2089]" : "font-medium"}`}>
+            Categories
+          </span>
         </Link>
 
         {/* 3. Orders */}
@@ -67,9 +76,9 @@ export default function BottomNav() {
         >
           <div className="relative">
             <Package className={`w-5 h-5 ${isOrders ? "stroke-[2.2]" : "stroke-[1.7]"}`} />
-            {orders.length > 0 && (
+            {confirmedOrdersCount > 0 && (
               <span className="absolute -top-1 -right-2 bg-[#9F2089] text-white text-[9px] font-bold rounded-full h-3.5 w-3.5 flex items-center justify-center">
-                {orders.length}
+                {confirmedOrdersCount}
               </span>
             )}
           </div>
