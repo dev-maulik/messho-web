@@ -14,6 +14,7 @@ export default function CartPage() {
     cart,
     removeFromCart,
     updateQuantity,
+    cartCount,
     totalMrp,
     totalDiscount,
     totalPayable,
@@ -233,7 +234,7 @@ export default function CartPage() {
             {/* Price Breakdown */}
             <div id="price-details" className="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
               <h3 className="text-sm font-bold text-gray-900 pb-2.5 border-b border-gray-100">
-                Price Details ({cart.length} {cart.length === 1 ? "Item" : "Items"})
+                Price Details ({cartCount} {cartCount === 1 ? "Item" : "Items"})
               </h3>
               <div className="space-y-2 py-3 text-xs border-b border-gray-100">
                 <div className="flex justify-between text-gray-600">

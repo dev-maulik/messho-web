@@ -32,6 +32,31 @@ function OrderSuccessInner() {
 
   const order = fetchedOrder || localOrder;
 
+  if (!order) {
+    return (
+      <div className="min-h-screen flex flex-col bg-white pb-16 md:pb-0">
+        <Header />
+        <main className="max-w-md mx-auto px-4 py-16 flex-1 text-center flex flex-col items-center justify-center">
+          <div className="w-16 h-16 bg-amber-50 text-[#540945] rounded-full flex items-center justify-center mb-4">
+            <Package className="w-8 h-8" />
+          </div>
+          <h1 className="text-lg font-bold text-gray-900">No Orders Yet</h1>
+          <p className="text-xs text-gray-500 mt-1">
+            You haven&apos;t placed any orders yet. Explore our Winter Collection!
+          </p>
+          <Link
+            href="/"
+            className="mt-5 bg-[#540945] hover:bg-[#3D0632] text-white font-bold px-6 py-2.5 rounded-lg text-xs transition"
+          >
+            Start Shopping
+          </Link>
+        </main>
+        <Footer />
+        <BottomNav />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-white pb-16 md:pb-0">
       <Header />

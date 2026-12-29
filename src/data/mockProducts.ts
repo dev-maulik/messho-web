@@ -57,8 +57,8 @@ export const initialProducts: Product[] = [
     deliveryDays: 3,
     sizes: ["Free Size (40x80 in)"],
     images: [
-      "https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?w=800&auto=format&fit=crop&q=80",
       "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=800&auto=format&fit=crop&q=80",
     ],
     description: "Traditional Kashmiri Aari embroidered soft woolen pashmina blend shawl. Elegant ethnic drape for winter parties, weddings, and cold evenings.",
     fabric: "Pashmina Blend Wool",
@@ -267,7 +267,7 @@ export const initialProducts: Product[] = [
     deliveryDays: 2,
     sizes: ["M", "L", "XL", "XXL"],
     images: [
-      "https://images.unsplash.com/photo-1583391733975-0818276f59b9?w=800&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80",
     ],
     description: "Thick, warm woolen spun fabric straight kurti featuring neck embroidery and deep side pockets to keep your hands warm.",
     fabric: "Woolen Spun Blend",
