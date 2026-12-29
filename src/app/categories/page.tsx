@@ -62,7 +62,7 @@ export default function CategoriesPage() {
             CATEGORIES
           </h1>
           <div className="flex items-center gap-3">
-            <Link href="/" className="p-1 text-gray-700 relative" aria-label="Wishlist">
+            <Link href="/wishlist" className="p-1 text-gray-700 relative" aria-label="Wishlist">
               <Heart className="w-5 h-5" />
               {wishlist.length > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-[#FFA800] text-black text-[9px] font-bold rounded-full h-3.5 w-3.5 flex items-center justify-center">

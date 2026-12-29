@@ -70,7 +70,7 @@ export default function Header() {
         {/* Right Action Icons */}
         <div className="flex items-center gap-2.5 sm:gap-4 flex-shrink-0">
           <Link
-            href="/"
+            href="/wishlist"
             className="p-1.5 text-gray-700 hover:text-[#540945] relative transition"
             title="Wishlist"
           >
