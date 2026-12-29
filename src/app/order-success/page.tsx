@@ -167,12 +167,6 @@ function OrderSuccessInner() {
               <span>Continue Shopping</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link
-              href="/dashboard"
-              className="px-5 py-3 border border-gray-300 text-gray-700 hover:bg-gray-50 font-semibold rounded-xl text-xs transition text-center"
-            >
-              View in Dashboard
-            </Link>
           </div>
         </div>
       </main>

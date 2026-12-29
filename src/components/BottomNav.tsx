@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Grid, Snowflake, Package, User } from "lucide-react";
+import { Home, Grid, Snowflake, Package, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
 export default function BottomNav() {
@@ -12,10 +12,10 @@ export default function BottomNav() {
 
   const navItems = [
     { label: "Home", href: "/", icon: Home },
-    { label: "Winter", href: "/?category=Winter+Collection", icon: Snowflake, highlight: true },
+    { label: "Winter", href: "/?category=Jackets+%26+Coats", icon: Snowflake, highlight: true },
     { label: "Categories", href: "/#categories", icon: Grid },
-    { label: "My Orders", href: "/checkout", icon: Package, badge: orders.length > 0 ? orders.length : undefined },
-    { label: "Dashboard", href: "/dashboard", icon: User },
+    { label: "Orders", href: "/order-success", icon: Package, badge: orders.length > 0 ? orders.length : undefined },
+    { label: "Cart", href: "/cart", icon: ShoppingCart, badge: cartCount > 0 ? cartCount : undefined },
   ];
 
   return (

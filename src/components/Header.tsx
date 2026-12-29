@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingCart, Heart, Store, X, Mic, Camera } from "lucide-react";
+import { Search, ShoppingCart, Heart, X, Mic, Camera } from "lucide-react";
 import MeeshoLogo from "./MeeshoLogo";
 import { useCart } from "@/context/CartContext";
 
@@ -93,14 +93,6 @@ export default function Header() {
                 {cartCount}
               </span>
             )}
-          </Link>
-
-          <Link
-            href="/dashboard"
-            className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-[#540945] bg-pink-50 hover:bg-pink-100 px-3 py-1.5 rounded-full transition"
-          >
-            <Store className="w-3.5 h-3.5" />
-            <span>Supplier</span>
           </Link>
         </div>
       </div>
