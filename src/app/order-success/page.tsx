@@ -1,20 +1,36 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
 import { useCart } from "@/context/CartContext";
+import { Order } from "@/types";
 import { CheckCircle2, Package, MapPin, ArrowRight } from "lucide-react";
 
 function OrderSuccessInner() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id") || "MSH-100000";
   const { orders } = useCart();
+  const [fetchedOrder, setFetchedOrder] = useState<Order | null>(null);
 
-  const order = orders.find((o) => o.id === id) || orders[0];
+  const localOrder = orders.find((o) => o.id === id) || orders[0] || null;
+
+  useEffect(() => {
+    if (!id) return;
+    fetch(`/api/orders?id=${encodeURIComponent(id)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && data.order) {
+          setFetchedOrder(data.order);
+        }
+      })
+      .catch(() => {});
+  }, [id]);
+
+  const order = fetchedOrder || localOrder;
 
   return (
     <div className="min-h-screen flex flex-col bg-white pb-16 md:pb-0">
@@ -40,7 +56,9 @@ function OrderSuccessInner() {
             <span className="text-gray-300">|</span>
             <span className="text-gray-500">Payment:</span>
             <span className="font-semibold uppercase text-[#002E6E]">
-              {order?.paymentMethod === "paytm" ? "Paytm Gateway (Paid)" : "Cash on Delivery"}
+              {order?.paymentMethod === "paytm"
+                ? `Paytm (${order?.paymentStatus || "PAID"})`
+                : "Cash on Delivery"}
             </span>
           </div>
 
@@ -93,9 +111,12 @@ function OrderSuccessInner() {
                 Shipping To
               </h3>
               <div className="bg-gray-50 p-3.5 rounded-xl text-xs text-gray-700">
-                <p className="font-bold text-gray-900">{order.address.fullName} ({order.address.phone})</p>
+                <p className="font-bold text-gray-900">
+                  {order.address.fullName} ({order.address.phone})
+                </p>
                 <p className="text-gray-600 mt-0.5">
-                  {order.address.houseNumber}, {order.address.roadName}, {order.address.city} - {order.address.pincode}
+                  {order.address.houseNumber}, {order.address.roadName}, {order.address.city} -{" "}
+                  {order.address.pincode}
                 </p>
               </div>
             </div>
@@ -110,14 +131,27 @@ function OrderSuccessInner() {
               </h3>
               <div className="space-y-2">
                 {order.items.map((item, idx) => (
-                  <div key={idx} className="flex items-center gap-2.5 text-xs bg-white p-2 rounded-lg border border-gray-100">
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2.5 text-xs bg-white p-2 rounded-lg border border-gray-100"
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.product.images[0]} alt="" className="w-10 h-12 rounded object-cover" />
+                    <img
+                      src={item.product.images[0]}
+                      alt=""
+                      className="w-10 h-12 rounded object-cover"
+                    />
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">{item.product.name}</p>
-                      <p className="text-gray-400 text-[10px]">Size: {item.selectedSize} | Qty: {item.quantity}</p>
+                      <p className="font-semibold text-gray-900 truncate">
+                        {item.product.name}
+                      </p>
+                      <p className="text-gray-400 text-[10px]">
+                        Size: {item.selectedSize} | Qty: {item.quantity}
+                      </p>
                     </div>
-                    <span className="font-bold text-gray-900">₹{item.product.price * item.quantity}</span>
+                    <span className="font-bold text-gray-900">
+                      ₹{item.product.price * item.quantity}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -151,7 +185,13 @@ function OrderSuccessInner() {
 
 export default function OrderSuccessPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-xs text-gray-500">Loading Order...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center text-xs text-gray-500">
+          Loading Order...
+        </div>
+      }
+    >
       <OrderSuccessInner />
     </Suspense>
   );

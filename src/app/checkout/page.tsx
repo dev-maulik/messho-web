@@ -10,7 +10,6 @@ import PaytmModal from "@/components/PaytmModal";
 import { useCart } from "@/context/CartContext";
 import { DeliveryAddress } from "@/types";
 import {
-  MapPin,
   CheckCircle,
   Plus,
   ShieldCheck,
@@ -19,6 +18,17 @@ import {
   ChevronRight,
   Edit2,
 } from "lucide-react";
+
+declare global {
+  interface Window {
+    Paytm?: {
+      CheckoutJS?: {
+        init: (config: Record<string, unknown>) => Promise<void>;
+        invoke: () => void;
+      };
+    };
+  }
+}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -33,12 +43,15 @@ export default function CheckoutPage() {
     totalMrp,
     couponDiscount,
     createOrder,
+    recordCompletedOrder,
   } = useCart();
 
   const [activeStep, setActiveStep] = useState<"address" | "payment">("address");
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"paytm" | "cod">("paytm");
   const [isPaytmModalOpen, setIsPaytmModalOpen] = useState(false);
+  const [isInitiating, setIsInitiating] = useState(false);
+  const [sandboxOrderId, setSandboxOrderId] = useState<string | undefined>(undefined);
 
   // New Address form fields
   const [formData, setFormData] = useState<DeliveryAddress>({
@@ -90,19 +103,145 @@ export default function CheckoutPage() {
     setActiveStep("payment");
   };
 
-  const handlePlaceOrder = () => {
-    if (paymentMethod === "paytm") {
-      setIsPaytmModalOpen(true);
-    } else {
-      // Cash on Delivery
-      const order = createOrder("cod");
+  const launchOfficialPaytmCheckout = (
+    host: string,
+    mid: string,
+    orderId: string,
+    txnToken: string,
+    amount: number
+  ) => {
+    const scriptId = "paytm-checkoutjs";
+    const existing = document.getElementById(scriptId);
+    if (existing) existing.remove();
+
+    const script = document.createElement("script");
+    script.id = scriptId;
+    script.src = `${host}/merchantpgpui/checkoutjs/merchants/${mid}.js`;
+    script.crossOrigin = "anonymous";
+    script.onload = () => {
+      if (window.Paytm?.CheckoutJS) {
+        const config = {
+          root: "",
+          flow: "DEFAULT",
+          data: {
+            orderId,
+            token: txnToken,
+            tokenType: "TXN_TOKEN",
+            amount: amount.toFixed(2),
+          },
+          handler: {
+            notifyMerchant: (eventName: string, data: unknown) => {
+              console.log("Paytm event:", eventName, data);
+            },
+          },
+        };
+        window.Paytm.CheckoutJS.init(config)
+          .then(() => {
+            window.Paytm?.CheckoutJS?.invoke();
+          })
+          .catch((err: unknown) => {
+            console.error("Paytm CheckoutJS init error:", err);
+            alert("Unable to open Paytm Checkout. Check your Paytm MID/Key configuration.");
+          });
+      }
+    };
+    document.body.appendChild(script);
+  };
+
+  const handlePlaceOrder = async () => {
+    if (paymentMethod === "cod") {
+      setIsInitiating(true);
+      const order = await createOrder("cod");
+      setIsInitiating(false);
       router.push(`/order-success?id=${order.id}`);
+      return;
+    }
+
+    // Paytm Payment Gateway: initiate securely on backend
+    setIsInitiating(true);
+    try {
+      const res = await fetch("/api/paytm/initiate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: cart,
+          address: selectedAddress || addresses[0],
+          couponDiscount,
+        }),
+      });
+      const data = await res.json();
+
+      if (!data?.success) {
+        alert(data?.error || "Failed to initiate Paytm payment");
+        setIsInitiating(false);
+        return;
+      }
+
+      if (data.sandboxMode) {
+        setSandboxOrderId(data.orderId);
+        setIsPaytmModalOpen(true);
+      } else {
+        launchOfficialPaytmCheckout(
+          data.host,
+          data.mid,
+          data.orderId,
+          data.txnToken,
+          data.amount
+        );
+      }
+    } catch {
+      // Fallback to sandbox modal if offline
+      setIsPaytmModalOpen(true);
+    } finally {
+      setIsInitiating(false);
     }
   };
 
-  const handlePaytmSuccess = (txnId: string) => {
+  const handlePaytmSandboxSuccess = async (txnId: string) => {
     setIsPaytmModalOpen(false);
-    const order = createOrder("paytm", txnId);
+    if (sandboxOrderId) {
+      try {
+        await fetch("/api/paytm/callback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ORDERID: sandboxOrderId,
+            TXNID: txnId,
+            STATUS: "TXN_SUCCESS",
+          }),
+        });
+      } catch {}
+
+      const today = new Date();
+      const deliveryDateObj = new Date();
+      deliveryDateObj.setDate(today.getDate() + 3);
+      recordCompletedOrder({
+        id: sandboxOrderId,
+        items: [...cart],
+        address: selectedAddress || addresses[0],
+        paymentMethod: "paytm",
+        paymentStatus: "PAID",
+        paytmTransactionId: txnId,
+        totalAmount: totalPayable,
+        discountAmount: totalDiscount + couponDiscount,
+        deliveryFee: 0,
+        orderDate: today.toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+        estimatedDeliveryDate: deliveryDateObj.toLocaleDateString("en-IN", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        }),
+        status: "Ordered",
+      });
+      router.push(`/order-success?id=${sandboxOrderId}`);
+      return;
+    }
+
+    const order = await createOrder("paytm", txnId);
     router.push(`/order-success?id=${order.id}`);
   };
 
@@ -162,7 +301,6 @@ export default function CheckoutPage() {
 
               {activeStep === "address" ? (
                 <div className="mt-3">
-                  {/* Saved addresses selector */}
                   {!showNewAddressForm && (
                     <div className="space-y-3">
                       {addresses.map((addr, idx) => (
@@ -211,7 +349,6 @@ export default function CheckoutPage() {
                         </div>
                       ))}
 
-                      {/* Add new address button */}
                       <button
                         onClick={() => setShowNewAddressForm(true)}
                         className="w-full py-3 border-2 border-dashed border-gray-300 hover:border-[#540945] rounded-xl text-xs font-semibold text-gray-600 hover:text-[#540945] flex items-center justify-center gap-2 transition cursor-pointer"
@@ -229,7 +366,6 @@ export default function CheckoutPage() {
                     </div>
                   )}
 
-                  {/* New Address Form */}
                   {showNewAddressForm && (
                     <form onSubmit={handleSaveNewAddress} className="space-y-3 pt-2">
                       <p className="text-xs font-bold text-gray-800 uppercase tracking-wider">
@@ -390,7 +526,6 @@ export default function CheckoutPage() {
                   )}
                 </div>
               ) : (
-                /* Collapsed address card preview */
                 <div className="mt-3 text-xs text-gray-700 flex items-center justify-between">
                   <div>
                     <span className="font-bold text-gray-900">{selectedAddress?.fullName}</span>
@@ -490,19 +625,21 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* Place Order CTA */}
               {activeStep === "payment" && (
                 <div className="mt-5 pt-3 border-t border-gray-100">
                   <button
                     onClick={handlePlaceOrder}
-                    className={`w-full text-white font-bold py-3 rounded-xl text-sm transition shadow-md flex items-center justify-center gap-2 cursor-pointer ${
+                    disabled={isInitiating}
+                    className={`w-full text-white font-bold py-3 rounded-xl text-sm transition shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 ${
                       paymentMethod === "paytm"
                         ? "bg-[#002E6E] hover:bg-[#001D47]"
                         : "bg-[#540945] hover:bg-[#3D0632]"
                     }`}
                   >
                     <span>
-                      {paymentMethod === "paytm"
+                      {isInitiating
+                        ? "Connecting to Backend..."
+                        : paymentMethod === "paytm"
                         ? `Proceed to Pay ₹${totalPayable} with Paytm`
                         : `Place Order (Cash on Delivery ₹${totalPayable})`}
                     </span>
@@ -524,7 +661,6 @@ export default function CheckoutPage() {
                 Order Summary ({cart.length} items)
               </h3>
 
-              {/* Items mini-list */}
               <div className="py-3 space-y-3 max-h-48 overflow-y-auto border-b border-gray-100">
                 {cart.map((item) => (
                   <div
@@ -550,7 +686,6 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
-              {/* Price Details Breakdown */}
               <div className="space-y-2 py-3 text-xs border-b border-gray-100">
                 <div className="flex justify-between text-gray-600">
                   <span>Total MRP</span>
@@ -581,12 +716,13 @@ export default function CheckoutPage() {
         </div>
       </main>
 
-      {/* Interactive Paytm Payment Gateway Modal */}
+      {/* Paytm Sandbox Modal (used when live PAYTM_MID/KEY are not yet set) */}
       <PaytmModal
         amount={totalPayable}
+        orderId={sandboxOrderId}
         isOpen={isPaytmModalOpen}
         onClose={() => setIsPaytmModalOpen(false)}
-        onSuccess={handlePaytmSuccess}
+        onSuccess={handlePaytmSandboxSuccess}
       />
 
       <Footer />

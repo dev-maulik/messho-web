@@ -13,8 +13,8 @@ interface CartContextType {
   orders: Order[];
   activeCoupon: string | null;
   couponDiscount: number;
-  addProduct: (product: Product) => void;
-  deleteProduct: (id: string) => void;
+  addProduct: (product: Product) => Promise<void>;
+  deleteProduct: (id: string) => Promise<void>;
   addToCart: (product: Product, selectedSize?: string, quantity?: number) => void;
   removeFromCart: (productId: string, selectedSize: string) => void;
   updateQuantity: (productId: string, selectedSize: string, quantity: number) => void;
@@ -24,8 +24,9 @@ interface CartContextType {
   setSelectedAddress: (address: DeliveryAddress) => void;
   applyCoupon: (code: string) => { success: boolean; message: string };
   removeCoupon: () => void;
-  createOrder: (paymentMethod: "paytm" | "cod", paytmTxnId?: string) => Order;
-  updateOrderStatus: (orderId: string, status: Order["status"]) => void;
+  createOrder: (paymentMethod: "paytm" | "cod", paytmTxnId?: string) => Promise<Order>;
+  recordCompletedOrder: (order: Order) => void;
+  updateOrderStatus: (orderId: string, status: Order["status"]) => Promise<void>;
   cartCount: number;
   totalMrp: number;
   totalDiscount: number;
@@ -55,7 +56,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [activeCoupon, setActiveCoupon] = useState<string | null>(null);
   const [couponDiscount, setCouponDiscount] = useState<number>(0);
 
-  // Load persisted state from localStorage on client mount
+  // Load persisted client state + fetch live products & orders from backend APIs
   useEffect(() => {
     try {
       const savedCart = localStorage.getItem("meesho_cart");
@@ -75,15 +76,33 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       const savedOrders = localStorage.getItem("meesho_orders");
       if (savedOrders) setOrders(JSON.parse(savedOrders));
-
-      const savedProducts = localStorage.getItem("meesho_custom_products");
-      if (savedProducts) {
-        const custom = JSON.parse(savedProducts);
-        setProducts([...custom, ...initialProducts]);
-      }
     } catch {
-      // ignore SSR or storage errors
+      // ignore storage errors
     }
+
+    // Fetch products from Supabase backend API
+    fetch("/api/products")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.products) && data.products.length > 0) {
+          setProducts(data.products);
+        }
+      })
+      .catch(() => {
+        // keep initialProducts fallback
+      });
+
+    // Fetch orders from Supabase backend API
+    fetch("/api/orders")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.orders) && data.orders.length > 0) {
+          setOrders(data.orders);
+        }
+      })
+      .catch(() => {
+        // keep localStorage fallback
+      });
   }, []);
 
   // Save to localStorage on change
@@ -105,17 +124,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [orders]);
 
-  const addProduct = (newProduct: Product) => {
+  const addProduct = async (newProduct: Product) => {
     setProducts((prev) => [newProduct, ...prev]);
     try {
-      const saved = localStorage.getItem("meesho_custom_products");
-      const list = saved ? JSON.parse(saved) : [];
-      localStorage.setItem("meesho_custom_products", JSON.stringify([newProduct, ...list]));
+      const res = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newProduct),
+      });
+      const data = await res.json();
+      if (data?.success && data.product) {
+        setProducts((prev) =>
+          prev.map((p) => (p.id === newProduct.id ? data.product : p))
+        );
+      }
     } catch {}
   };
 
-  const deleteProduct = (id: string) => {
+  const deleteProduct = async (id: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== id));
+    try {
+      await fetch(`/api/products?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+    } catch {}
   };
 
   const addToCart = (product: Product, selectedSize?: string, quantity = 1) => {
@@ -205,7 +237,36 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const totalDiscount = totalMrp - subtotalPrice;
   const totalPayable = Math.max(0, subtotalPrice - couponDiscount);
 
-  const createOrder = (paymentMethod: "paytm" | "cod", paytmTxnId?: string): Order => {
+  const recordCompletedOrder = (order: Order) => {
+    setOrders((prev) => [order, ...prev]);
+    clearCart();
+  };
+
+  const createOrder = async (
+    paymentMethod: "paytm" | "cod",
+    paytmTxnId?: string
+  ): Promise<Order> => {
+    const addressToUse = selectedAddress || addresses[0];
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: cart,
+          address: addressToUse,
+          paymentMethod,
+          couponDiscount,
+          paytmTransactionId: paytmTxnId,
+        }),
+      });
+      const data = await res.json();
+      if (data?.success && data.order) {
+        recordCompletedOrder(data.order);
+        return data.order as Order;
+      }
+    } catch {}
+
+    // Fallback local order creation
     const orderId = "MSH-" + Math.floor(100000 + Math.random() * 900000);
     const today = new Date();
     const deliveryDateObj = new Date();
@@ -214,10 +275,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const newOrder: Order = {
       id: orderId,
       items: [...cart],
-      address: selectedAddress || addresses[0],
+      address: addressToUse,
       paymentMethod,
       paymentStatus: paymentMethod === "paytm" ? "PAID" : "COD",
-      paytmTransactionId: paytmTxnId || (paymentMethod === "paytm" ? "PTM" + Date.now() : undefined),
+      paytmTransactionId:
+        paytmTxnId || (paymentMethod === "paytm" ? "PTM" + Date.now() : undefined),
       totalAmount: totalPayable,
       discountAmount: totalDiscount + couponDiscount,
       deliveryFee: 0,
@@ -234,15 +296,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       status: "Ordered",
     };
 
-    setOrders((prev) => [newOrder, ...prev]);
-    clearCart();
+    recordCompletedOrder(newOrder);
     return newOrder;
   };
 
-  const updateOrderStatus = (orderId: string, status: Order["status"]) => {
+  const updateOrderStatus = async (orderId: string, status: Order["status"]) => {
     setOrders((prev) =>
       prev.map((ord) => (ord.id === orderId ? { ...ord, status } : ord))
     );
+    try {
+      await fetch("/api/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, status }),
+      });
+    } catch {}
   };
 
   return (
@@ -268,6 +336,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         applyCoupon,
         removeCoupon,
         createOrder,
+        recordCompletedOrder,
         updateOrderStatus,
         cartCount,
         totalMrp,
