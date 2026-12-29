@@ -13,9 +13,6 @@ import {
   Sparkles,
   ChevronRight,
   TrendingDown,
-  Truck,
-  ShieldCheck,
-  RotateCcw,
   Zap,
 } from "lucide-react";
 
@@ -254,22 +251,6 @@ function HomeContent() {
                 </div>
               );
             })}
-          </div>
-
-          {/* Meesho App Deal & Trust Strip */}
-          <div className="mt-2.5 bg-gradient-to-r from-[#FDF4FA] via-white to-[#FFF9EC] rounded-lg p-2 grid grid-cols-3 text-center text-[10px] font-semibold text-gray-700 border border-pink-100">
-            <div className="flex items-center justify-center gap-1">
-              <Truck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Free Delivery</span>
-            </div>
-            <div className="flex items-center justify-center gap-1 border-x border-pink-100">
-              <RotateCcw className="w-3.5 h-3.5 text-blue-600" />
-              <span>7-Day Returns</span>
-            </div>
-            <div className="flex items-center justify-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#540945]" />
-              <span>COD / Paytm</span>
-            </div>
           </div>
         </section>
       )}

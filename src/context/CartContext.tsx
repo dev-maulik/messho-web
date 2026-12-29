@@ -39,19 +39,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
-  const [addresses, setAddresses] = useState<DeliveryAddress[]>([
-    {
-      fullName: "Rahul Sharma",
-      phone: "9876543210",
-      pincode: "110001",
-      houseNumber: "Flat 402, Royal Residency",
-      roadName: "Connaught Place, Central Delhi",
-      city: "New Delhi",
-      state: "Delhi",
-      landmark: "Near Metro Station Gate 2",
-    },
-  ]);
-  const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | null>(addresses[0]);
+  const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
+  const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [activeCoupon, setActiveCoupon] = useState<string | null>(null);
   const [couponDiscount, setCouponDiscount] = useState<number>(0);

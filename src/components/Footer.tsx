@@ -5,7 +5,7 @@ import { ShieldCheck, Truck, RotateCcw, Award } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 text-gray-300 mt-16 pt-12 pb-8 text-xs border-t border-gray-800">
+    <footer className="hidden md:block bg-gray-900 text-gray-300 mt-16 pt-12 pb-8 text-xs border-t border-gray-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Trust Pillars */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pb-10 border-b border-gray-800">

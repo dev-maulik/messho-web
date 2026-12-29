@@ -3,13 +3,13 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingCart, Heart, Store, X, MapPin, Mic, Camera, ChevronDown } from "lucide-react";
+import { Search, ShoppingCart, Heart, Store, X, Mic, Camera } from "lucide-react";
 import MeeshoLogo from "./MeeshoLogo";
 import { useCart } from "@/context/CartContext";
 
 export default function Header() {
   const router = useRouter();
-  const { cartCount, wishlist, selectedAddress } = useCart();
+  const { cartCount, wishlist } = useCart();
   const [searchTerm, setSearchTerm] = useState("");
 
   const handleSearch = (e: React.FormEvent) => {
@@ -25,7 +25,7 @@ export default function Header() {
     <header className="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-2xs">
       {/* Row 1: App-style Top Bar */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2.5 pb-1.5 flex items-center justify-between gap-3">
-        {/* Left: Meesho Logo + Hello User */}
+        {/* Left: Meesho Logo */}
         <div className="flex items-center gap-2.5 flex-shrink-0">
           <MeeshoLogo size="sm" variant="badge" />
           <div className="leading-tight">
@@ -106,7 +106,7 @@ export default function Header() {
       </div>
 
       {/* Row 2 (Mobile): App-like Rounded Search Bar */}
-      <div className="px-3 pb-2 md:hidden">
+      <div className="px-3 pb-2.5 md:hidden">
         <form onSubmit={handleSearch} className="relative flex items-center">
           <span className="absolute left-3 text-gray-400">
             <Search className="w-4 h-4" />
@@ -134,30 +134,6 @@ export default function Header() {
           )}
         </form>
       </div>
-
-      {/* Row 3: Meesho App Delivery Location Strip */}
-      <Link
-        href="/checkout"
-        className="bg-[#FDF4FA] border-t border-pink-100/80 px-3 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between text-[11px] text-gray-700 hover:bg-pink-50 transition"
-      >
-        <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <div className="flex items-center gap-1.5 truncate">
-            <MapPin className="w-3.5 h-3.5 text-[#540945] flex-shrink-0" />
-            <span className="truncate">
-              Delivering to{" "}
-              <strong className="text-gray-900">
-                {selectedAddress
-                  ? `${selectedAddress.city} - ${selectedAddress.pincode}`
-                  : "New Delhi - 110001"}
-              </strong>
-            </span>
-            <ChevronDown className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
-          </div>
-          <span className="text-[10px] font-bold text-[#540945] flex-shrink-0 ml-2">
-            FREE Delivery
-          </span>
-        </div>
-      </Link>
     </header>
   );
 }

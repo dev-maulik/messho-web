@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
-import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
 import { useCart } from "@/context/CartContext";
 import {
@@ -53,7 +52,7 @@ export default function ProductDetailClient({ id }: { id: string }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white pb-16 md:pb-0">
+    <div className="min-h-screen flex flex-col bg-white pb-20 sm:pb-0">
       <Header />
 
       {/* Breadcrumb */}
@@ -243,8 +242,8 @@ export default function ProductDetailClient({ id }: { id: string }) {
               </button>
             </div>
 
-            {/* CTA Buttons (Desktop & Sticky on Mobile) */}
-            <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs p-3 -mx-3 sm:mx-0 rounded-t-xl sm:rounded-xl border sm:border border-gray-200 shadow-lg flex gap-2.5 z-20">
+            {/* CTA Buttons (Pinned at bottom on Mobile, inline on Desktop) */}
+            <div className="fixed bottom-0 left-0 right-0 sm:static bg-white p-3 border-t sm:border border-gray-200 sm:rounded-xl shadow-[0_-4px_12px_rgba(0,0,0,0.06)] sm:shadow-xs flex gap-2.5 z-30">
               <button
                 onClick={handleAddToCart}
                 className="flex-1 border-2 border-[#540945] text-[#540945] hover:bg-amber-50 font-bold py-2.5 rounded-lg text-xs sm:text-sm transition cursor-pointer"
@@ -276,7 +275,6 @@ export default function ProductDetailClient({ id }: { id: string }) {
       </main>
 
       <Footer />
-      <BottomNav />
     </div>
   );
 }
