@@ -1,16 +1,16 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
 import { useCart } from "@/context/CartContext";
 import { Order } from "@/types";
-import { CheckCircle2, Package, MapPin, ArrowRight } from "lucide-react";
+import { CheckCircle2, Package, MapPin, ArrowRight, ArrowLeft } from "lucide-react";
 
 function OrderSuccessInner() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const id = searchParams.get("id") || "MSH-100000";
   const { orders } = useCart();
@@ -32,17 +32,34 @@ function OrderSuccessInner() {
 
   const order = fetchedOrder || localOrder;
 
+  const TopBar = (
+    <header className="sticky top-0 z-40 bg-white border-b border-gray-200 px-3 sm:px-6 py-3">
+      <div className="max-w-3xl mx-auto flex items-center gap-3">
+        <button
+          onClick={() => router.push("/orders")}
+          className="p-1 text-gray-700 hover:text-[#540945] cursor-pointer"
+          aria-label="Go to orders"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-sm sm:text-base font-bold text-gray-900 uppercase">
+          ORDER DETAILS
+        </h1>
+      </div>
+    </header>
+  );
+
   if (!order) {
     return (
-      <div className="min-h-screen flex flex-col bg-white pb-16 md:pb-0">
-        <Header />
+      <div className="min-h-screen flex flex-col bg-[#F5F5F7] pb-20 md:pb-0">
+        {TopBar}
         <main className="max-w-md mx-auto px-4 py-16 flex-1 text-center flex flex-col items-center justify-center">
           <div className="w-16 h-16 bg-amber-50 text-[#540945] rounded-full flex items-center justify-center mb-4">
             <Package className="w-8 h-8" />
           </div>
-          <h1 className="text-lg font-bold text-gray-900">No Orders Yet</h1>
+          <h2 className="text-lg font-bold text-gray-900">No Orders Yet</h2>
           <p className="text-xs text-gray-500 mt-1">
-            You haven&apos;t placed any orders yet. Explore our Winter Collection!
+            You haven&apos;t placed any orders yet. Start shopping on Meesho!
           </p>
           <Link
             href="/"
@@ -58,24 +75,24 @@ function OrderSuccessInner() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white pb-16 md:pb-0">
-      <Header />
+    <div className="min-h-screen flex flex-col bg-[#F5F5F7] pb-20 md:pb-0">
+      {TopBar}
 
-      <main className="max-w-3xl mx-auto px-3 sm:px-6 py-6 sm:py-10 flex-1 w-full">
+      <main className="max-w-3xl mx-auto px-3 sm:px-6 py-4 sm:py-8 flex-1 w-full">
         {/* Success Card */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-8 text-center shadow-xs">
+        <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-8 text-center shadow-2xs">
           <div className="w-14 h-14 sm:w-16 sm:h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-3 text-emerald-600">
             <CheckCircle2 className="w-9 h-9 sm:w-10 sm:h-10" />
           </div>
 
-          <h1 className="text-lg sm:text-2xl font-bold text-gray-900">
-            Winter Order Placed Successfully!
-          </h1>
+          <h2 className="text-lg sm:text-2xl font-bold text-gray-900">
+            Order Placed Successfully!
+          </h2>
           <p className="text-xs text-gray-500 mt-1">
-            Thank you for shopping on Meesho Winter Collection. Free delivery is on the way!
+            Thank you for shopping on Meesho. Free delivery is on the way!
           </p>
 
-          <div className="mt-4 inline-flex items-center gap-2 sm:gap-3 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200 text-xs">
+          <div className="mt-4 inline-flex items-center gap-2 sm:gap-3 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200 text-xs flex-wrap justify-center">
             <span className="text-gray-500">Order ID:</span>
             <span className="font-mono font-bold text-gray-900">{order?.id || id}</span>
             <span className="text-gray-300">|</span>
@@ -83,21 +100,21 @@ function OrderSuccessInner() {
             <span className="font-semibold uppercase text-[#002E6E]">
               {order?.paymentMethod === "paytm"
                 ? `Paytm (${order?.paymentStatus || "PAID"})`
-                : "Cash on Delivery"}
+                : "Online Payment"}
             </span>
           </div>
 
           {order?.paytmTransactionId && (
-            <p className="text-[11px] text-gray-400 mt-1 font-mono">
+            <p className="text-[11px] text-gray-400 mt-1.5 font-mono">
               Paytm Ref: {order.paytmTransactionId}
             </p>
           )}
 
           {/* Delivery Timeline Tracker */}
           <div className="mt-6 pt-5 border-t border-gray-100 text-left">
-            <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-5">
-              Winter Shipment Tracker
-            </h2>
+            <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-5">
+              Shipment Tracker
+            </h3>
 
             <div className="relative pl-6 space-y-5 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-emerald-500">
               <div className="relative">
@@ -108,7 +125,7 @@ function OrderSuccessInner() {
 
               <div className="relative">
                 <div className="absolute -left-6 top-0 w-4 h-4 rounded-full bg-gray-300 border-2 border-white" />
-                <p className="text-xs font-bold text-gray-700">Shipped from Winter Warehouse</p>
+                <p className="text-xs font-bold text-gray-700">Shipped from Warehouse</p>
                 <p className="text-[11px] text-gray-400">Dispatch within 24 hours</p>
               </div>
 
@@ -152,7 +169,7 @@ function OrderSuccessInner() {
             <div className="mt-5 pt-5 border-t border-gray-100 text-left">
               <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
                 <Package className="w-3.5 h-3.5 text-[#540945]" />
-                Winter Items ({order.items.length})
+                Ordered Items ({order.items.length})
               </h3>
               <div className="space-y-2">
                 {order.items.map((item, idx) => (
@@ -183,11 +200,11 @@ function OrderSuccessInner() {
             </div>
           )}
 
-          {/* Action CTAs */}
-          <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
+          {/* Action CTA */}
+          <div className="mt-6">
             <Link
               href="/"
-              className="flex-1 bg-[#540945] hover:bg-[#3D0632] text-white font-bold py-3 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2"
+              className="w-full bg-[#540945] hover:bg-[#3D0632] text-white font-bold py-3 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2"
             >
               <span>Continue Shopping</span>
               <ArrowRight className="w-4 h-4" />
