@@ -7,6 +7,7 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
+    const idsParam = searchParams.get("ids");
     const supabase = getSupabaseAdmin();
 
     if (!supabase) {
@@ -29,6 +30,37 @@ export async function GET(req: Request) {
       return NextResponse.json({
         success: true,
         order: mapDbOrderToApp(data),
+      });
+    }
+
+    // If ?ids=MSH-1,MSH-2 is passed, return only those orders (for customer's My Orders)
+    if (idsParam !== null) {
+      const ids = idsParam
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (ids.length === 0) {
+        return NextResponse.json({
+          success: true,
+          source: "supabase",
+          orders: [],
+        });
+      }
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*")
+        .in("id", ids)
+        .order("created_at", { ascending: false });
+      if (error) {
+        return NextResponse.json(
+          { success: false, error: error.message },
+          { status: 500 }
+        );
+      }
+      return NextResponse.json({
+        success: true,
+        source: "supabase",
+        orders: (data || []).map(mapDbOrderToApp),
       });
     }
 

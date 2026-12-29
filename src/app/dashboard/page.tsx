@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
@@ -25,7 +25,28 @@ import {
 } from "lucide-react";
 
 export default function SupplierDashboard() {
-  const { products, orders, addProduct, deleteProduct, updateOrderStatus } = useCart();
+  const { products, orders: contextOrders, addProduct, deleteProduct, updateOrderStatus } = useCart();
+  const [allOrders, setAllOrders] = useState<Order[] | null>(null);
+
+  useEffect(() => {
+    fetch("/api/orders", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.orders)) {
+          setAllOrders(data.orders);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const orders = allOrders ?? contextOrders;
+
+  const handleStatusChange = async (orderId: string, status: Order["status"]) => {
+    setAllOrders((prev) =>
+      prev ? prev.map((o) => (o.id === orderId ? { ...o, status } : o)) : prev
+    );
+    await updateOrderStatus(orderId, status);
+  };
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [activeTab, setActiveTab] = useState<"orders" | "catalog">("orders");
@@ -276,7 +297,7 @@ export default function SupplierDashboard() {
                         <select
                           value={ord.status}
                           onChange={(e) =>
-                            updateOrderStatus(ord.id, e.target.value as Order["status"])
+                            handleStatusChange(ord.id, e.target.value as Order["status"])
                           }
                           aria-label={`Update order ${ord.id} status`}
                           className="text-[11px] font-semibold border border-gray-200 bg-white rounded px-2 py-1 focus:border-[#540945]"

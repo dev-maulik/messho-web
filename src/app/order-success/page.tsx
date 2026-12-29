@@ -25,6 +25,16 @@ function OrderSuccessInner() {
       .then((data) => {
         if (data?.success && data.order) {
           setFetchedOrder(data.order);
+          try {
+            const raw = localStorage.getItem("meesho_my_order_ids");
+            const ids: string[] = raw ? JSON.parse(raw) : [];
+            if (!ids.includes(data.order.id)) {
+              localStorage.setItem(
+                "meesho_my_order_ids",
+                JSON.stringify([data.order.id, ...ids])
+              );
+            }
+          } catch {}
         }
       })
       .catch(() => {});

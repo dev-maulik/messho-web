@@ -65,6 +65,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       const savedOrders = localStorage.getItem("meesho_orders");
       if (savedOrders) setOrders(JSON.parse(savedOrders));
+
+      const savedIdsRaw = localStorage.getItem("meesho_my_order_ids");
+      const myIds: string[] = savedIdsRaw ? JSON.parse(savedIdsRaw) : [];
+      if (myIds.length > 0) {
+        fetch(`/api/orders?ids=${encodeURIComponent(myIds.join(","))}`, {
+          cache: "no-store",
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            if (data?.success && Array.isArray(data.orders)) {
+              setOrders(data.orders);
+            }
+          })
+          .catch(() => {});
+      }
     } catch {
       // ignore storage errors
     }
@@ -79,18 +94,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {
         // keep initialProducts fallback
-      });
-
-    // Fetch orders from Supabase backend API
-    fetch("/api/orders")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.success && Array.isArray(data.orders) && data.orders.length > 0) {
-          setOrders(data.orders);
-        }
-      })
-      .catch(() => {
-        // keep localStorage fallback
       });
   }, []);
 
@@ -227,7 +230,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const totalPayable = Math.max(0, subtotalPrice - couponDiscount);
 
   const recordCompletedOrder = (order: Order) => {
-    setOrders((prev) => [order, ...prev]);
+    setOrders((prev) => {
+      const exists = prev.some((o) => o.id === order.id);
+      return exists ? prev.map((o) => (o.id === order.id ? order : o)) : [order, ...prev];
+    });
+    try {
+      const raw = localStorage.getItem("meesho_my_order_ids");
+      const ids: string[] = raw ? JSON.parse(raw) : [];
+      if (!ids.includes(order.id)) {
+        localStorage.setItem("meesho_my_order_ids", JSON.stringify([order.id, ...ids]));
+      }
+    } catch {}
     clearCart();
   };
 

@@ -17,7 +17,21 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/orders", { cache: "no-store" })
+    let myIds: string[] = [];
+    try {
+      const raw = localStorage.getItem("meesho_my_order_ids");
+      myIds = raw ? JSON.parse(raw) : [];
+    } catch {}
+
+    if (myIds.length === 0) {
+      setLiveOrders([]);
+      setLoading(false);
+      return;
+    }
+
+    fetch(`/api/orders?ids=${encodeURIComponent(myIds.join(","))}`, {
+      cache: "no-store",
+    })
       .then((res) => res.json())
       .then((data) => {
         if (data?.success && Array.isArray(data.orders)) {

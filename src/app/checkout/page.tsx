@@ -192,6 +192,17 @@ export default function CheckoutPage() {
         return;
       }
 
+      // Save this order ID on the customer's device so My Orders shows only their own orders
+      if (data.orderId) {
+        try {
+          const raw = localStorage.getItem("meesho_my_order_ids");
+          const ids: string[] = raw ? JSON.parse(raw) : [];
+          if (!ids.includes(data.orderId)) {
+            localStorage.setItem("meesho_my_order_ids", JSON.stringify([data.orderId, ...ids]));
+          }
+        } catch {}
+      }
+
       if (data.sandboxMode) {
         setSandboxOrderId(data.orderId);
         setIsPaytmModalOpen(true);
