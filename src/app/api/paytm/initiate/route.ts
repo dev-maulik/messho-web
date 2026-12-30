@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import PaytmChecksum from "paytmchecksum";
 import { getPaytmConfig } from "@/lib/paytm";
+import {
+  calculateCouponDiscount,
+  calculateDeliveryFee,
+  getLocalProducts,
+  getStoreConfigServer,
+} from "@/lib/serverStore";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { initialProducts } from "@/data/mockProducts";
 import { CartItem, DeliveryAddress } from "@/types";
 
 export async function POST(req: Request) {
@@ -11,12 +16,12 @@ export async function POST(req: Request) {
     const {
       items,
       address,
-      couponDiscount = 0,
+      couponCode,
       customerId,
     } = body as {
       items: CartItem[];
       address: DeliveryAddress;
-      couponDiscount?: number;
+      couponCode?: string | null;
       customerId?: string;
     };
 
@@ -27,9 +32,17 @@ export async function POST(req: Request) {
       );
     }
 
-    const supabase = getSupabaseAdmin();
+    const { config } = await getStoreConfigServer();
+    if (!config.checkout.enablePaytm) {
+      return NextResponse.json(
+        { success: false, error: "Paytm checkout is disabled in store settings" },
+        { status: 400 }
+      );
+    }
 
-    // Calculate authoritative total price on backend from Supabase (or fallback)
+    const supabase = getSupabaseAdmin();
+    const localProducts = getLocalProducts();
+
     let totalMrp = 0;
     let subtotal = 0;
 
@@ -48,7 +61,7 @@ export async function POST(req: Request) {
           unitMrp = Number(dbProd.mrp);
         }
       } else {
-        const localProd = initialProducts.find((p) => p.id === item.product.id);
+        const localProd = localProducts.find((p) => p.id === item.product.id);
         if (localProd) {
           unitPrice = localProd.price;
           unitMrp = localProd.mrp;
@@ -59,15 +72,35 @@ export async function POST(req: Request) {
       subtotal += unitPrice * item.quantity;
     }
 
-    const amount = Math.max(1, subtotal - Number(couponDiscount || 0));
-    const discountAmount = Math.max(0, totalMrp - amount);
+    if (
+      config.checkout.minOrderAmount > 0 &&
+      subtotal < config.checkout.minOrderAmount
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Minimum order amount is ₹${config.checkout.minOrderAmount}`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const { discount: serverCouponDiscount } = calculateCouponDiscount(
+      couponCode,
+      subtotal,
+      config.coupons
+    );
+    const deliveryFee = calculateDeliveryFee(subtotal, config);
+    const amount = Math.max(1, subtotal - serverCouponDiscount + deliveryFee);
+    const discountAmount = Math.max(0, totalMrp - (subtotal - serverCouponDiscount));
     const orderId = "MSH-" + Math.floor(100000 + Math.random() * 900000);
 
     const today = new Date();
     const deliveryDateObj = new Date();
-    deliveryDateObj.setDate(today.getDate() + 3);
+    deliveryDateObj.setDate(
+      today.getDate() + Math.max(1, config.checkout.defaultDeliveryDays || 3)
+    );
 
-    // Save PENDING order to Supabase before initiating Paytm
     if (supabase) {
       await supabase.from("orders").insert({
         id: orderId,
@@ -77,7 +110,7 @@ export async function POST(req: Request) {
         payment_status: "PENDING",
         total_amount: amount,
         discount_amount: discountAmount,
-        delivery_fee: 0,
+        delivery_fee: deliveryFee,
         order_date: today.toLocaleDateString("en-IN", {
           day: "numeric",
           month: "short",
@@ -98,21 +131,21 @@ export async function POST(req: Request) {
       req.headers.get("origin") ||
       "http://localhost:3000";
 
-    // If real Paytm MID & Merchant Key are not configured yet, return sandbox mode
     if (!paytm.isConfigured) {
       return NextResponse.json({
         success: true,
         sandboxMode: true,
         orderId,
         amount,
+        deliveryFee,
         mid: paytm.mid,
         host: paytm.host,
         txnToken: "SANDBOX_TOKEN_" + orderId,
-        message: "Paytm sandbox mode active (configure PAYTM_MID & PAYTM_MERCHANT_KEY in env for live gateway)",
+        message:
+          "Paytm sandbox mode active (configure PAYTM_MID & PAYTM_MERCHANT_KEY in env for live gateway)",
       });
     }
 
-    // Real Paytm Initiate Transaction API with Checksum
     const paytmParams = {
       body: {
         requestType: "Payment",
@@ -167,6 +200,7 @@ export async function POST(req: Request) {
       sandboxMode: false,
       orderId,
       amount,
+      deliveryFee,
       mid: paytm.mid,
       host: paytm.host,
       txnToken,

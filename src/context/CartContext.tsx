@@ -1,11 +1,25 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { Product, CartItem, DeliveryAddress, Order } from "@/types";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import {
+  Product,
+  CartItem,
+  DeliveryAddress,
+  Order,
+  StoreConfig,
+} from "@/types";
 import { initialProducts } from "@/data/mockProducts";
+import { DEFAULT_STORE_CONFIG } from "@/data/defaultConfig";
+
+export interface ActionResult {
+  success: boolean;
+  error?: string;
+  warning?: string;
+}
 
 interface CartContextType {
   products: Product[];
+  storeConfig: StoreConfig;
   cart: CartItem[];
   wishlist: string[];
   addresses: DeliveryAddress[];
@@ -13,8 +27,13 @@ interface CartContextType {
   orders: Order[];
   activeCoupon: string | null;
   couponDiscount: number;
-  addProduct: (product: Product) => Promise<void>;
-  deleteProduct: (id: string) => Promise<void>;
+  deliveryFee: number;
+  addProduct: (product: Product) => Promise<ActionResult>;
+  updateProduct: (product: Product) => Promise<ActionResult>;
+  deleteProduct: (id: string) => Promise<ActionResult>;
+  updateStoreConfig: (config: StoreConfig) => Promise<ActionResult>;
+  refreshConfig: () => Promise<void>;
+  refreshProducts: () => Promise<void>;
   addToCart: (product: Product, selectedSize?: string, quantity?: number) => void;
   removeFromCart: (productId: string, selectedSize: string) => void;
   updateQuantity: (productId: string, selectedSize: string, quantity: number) => void;
@@ -26,9 +45,10 @@ interface CartContextType {
   removeCoupon: () => void;
   createOrder: (paymentMethod: "paytm" | "cod", paytmTxnId?: string) => Promise<Order>;
   recordCompletedOrder: (order: Order) => void;
-  updateOrderStatus: (orderId: string, status: Order["status"]) => Promise<void>;
+  updateOrderStatus: (orderId: string, status: Order["status"]) => Promise<ActionResult>;
   cartCount: number;
   totalMrp: number;
+  subtotalPrice: number;
   totalDiscount: number;
   totalPayable: number;
 }
@@ -37,15 +57,47 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [storeConfig, setStoreConfig] = useState<StoreConfig>(DEFAULT_STORE_CONFIG);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [activeCoupon, setActiveCoupon] = useState<string | null>(null);
-  const [couponDiscount, setCouponDiscount] = useState<number>(0);
 
-  // Load persisted client state + fetch live products & orders from backend APIs
+  const refreshProducts = useCallback(async () => {
+    try {
+      const res = await fetch("/api/products", { cache: "no-store" });
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.products) && data.products.length > 0) {
+        setProducts(data.products);
+        if (data.source === "local") {
+          try {
+            localStorage.setItem("meesho_products_cache", JSON.stringify(data.products));
+          } catch {}
+        }
+      }
+    } catch {
+      // keep existing products
+    }
+  }, []);
+
+  const refreshConfig = useCallback(async () => {
+    try {
+      const res = await fetch("/api/config", { cache: "no-store" });
+      const data = await res.json();
+      if (data?.success && data.config) {
+        setStoreConfig(data.config);
+        try {
+          localStorage.setItem("meesho_store_config", JSON.stringify(data.config));
+        } catch {}
+      }
+    } catch {
+      // keep existing config
+    }
+  }, []);
+
+  // Load persisted client state + fetch live products, config & orders
   useEffect(() => {
     try {
       const savedCart = localStorage.getItem("meesho_cart");
@@ -66,6 +118,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const savedOrders = localStorage.getItem("meesho_orders");
       if (savedOrders) setOrders(JSON.parse(savedOrders));
 
+      const savedConfig = localStorage.getItem("meesho_store_config");
+      if (savedConfig) setStoreConfig(JSON.parse(savedConfig));
+
       const savedIdsRaw = localStorage.getItem("meesho_my_order_ids");
       const myIds: string[] = savedIdsRaw ? JSON.parse(savedIdsRaw) : [];
       if (myIds.length > 0) {
@@ -84,20 +139,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // ignore storage errors
     }
 
-    // Fetch products from Supabase backend API
-    fetch("/api/products")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data?.success && Array.isArray(data.products) && data.products.length > 0) {
-          setProducts(data.products);
-        }
-      })
-      .catch(() => {
-        // keep initialProducts fallback
-      });
-  }, []);
+    refreshProducts();
+    refreshConfig();
+  }, [refreshProducts, refreshConfig]);
 
-  // Save to localStorage on change
   useEffect(() => {
     try {
       localStorage.setItem("meesho_cart", JSON.stringify(cart));
@@ -116,8 +161,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [orders]);
 
-  const addProduct = async (newProduct: Product) => {
-    setProducts((prev) => [newProduct, ...prev]);
+  const addProduct = async (newProduct: Product): Promise<ActionResult> => {
     try {
       const res = await fetch("/api/products", {
         method: "POST",
@@ -125,21 +169,83 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(newProduct),
       });
       const data = await res.json();
-      if (data?.success && data.product) {
-        setProducts((prev) =>
-          prev.map((p) => (p.id === newProduct.id ? data.product : p))
-        );
+      if (!res.ok || !data?.success) {
+        return {
+          success: false,
+          error: data?.error || "Failed to publish product",
+        };
       }
-    } catch {}
+      setProducts((prev) => [data.product, ...prev.filter((p) => p.id !== data.product.id)]);
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error while creating product" };
+    }
   };
 
-  const deleteProduct = async (id: string) => {
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+  const updateProduct = async (updatedProduct: Product): Promise<ActionResult> => {
     try {
-      await fetch(`/api/products?id=${encodeURIComponent(id)}`, {
+      const res = await fetch("/api/products", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedProduct),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        return {
+          success: false,
+          error: data?.error || "Failed to update product",
+        };
+      }
+      setProducts((prev) =>
+        prev.map((p) => (p.id === updatedProduct.id ? data.product : p))
+      );
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error while updating product" };
+    }
+  };
+
+  const deleteProduct = async (id: string): Promise<ActionResult> => {
+    try {
+      const res = await fetch(`/api/products?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
-    } catch {}
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        return {
+          success: false,
+          error: data?.error || "Failed to delete product",
+        };
+      }
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error while deleting product" };
+    }
+  };
+
+  const updateStoreConfig = async (config: StoreConfig): Promise<ActionResult> => {
+    try {
+      const res = await fetch("/api/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(config),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        return {
+          success: false,
+          error: data?.error || "Failed to save store configuration",
+        };
+      }
+      setStoreConfig(data.config);
+      try {
+        localStorage.setItem("meesho_store_config", JSON.stringify(data.config));
+      } catch {}
+      return { success: true, warning: data.warning };
+    } catch {
+      return { success: false, error: "Network error while saving configuration" };
+    }
   };
 
   const addToCart = (product: Product, selectedSize?: string, quantity = 1) => {
@@ -182,7 +288,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const clearCart = () => {
     setCart([]);
     setActiveCoupon(null);
-    setCouponDiscount(0);
   };
 
   const toggleWishlist = (productId: string) => {
@@ -192,31 +297,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const saveAddress = (newAddr: DeliveryAddress) => {
-    setAddresses((prev) => [newAddr, ...prev]);
+    const next = [newAddr, ...addresses];
+    setAddresses(next);
     setSelectedAddress(newAddr);
     try {
-      localStorage.setItem("meesho_addresses", JSON.stringify([newAddr, ...addresses]));
+      localStorage.setItem("meesho_addresses", JSON.stringify(next));
     } catch {}
-  };
-
-  const applyCoupon = (code: string) => {
-    const upper = code.trim().toUpperCase();
-    if (upper === "MEESHO100" || upper === "WELCOME100") {
-      setActiveCoupon(upper);
-      setCouponDiscount(100);
-      return { success: true, message: "Coupon applied! ₹100 instant discount." };
-    }
-    if (upper === "PAYTM50") {
-      setActiveCoupon(upper);
-      setCouponDiscount(50);
-      return { success: true, message: "Paytm offer applied! ₹50 extra discount." };
-    }
-    return { success: false, message: "Invalid coupon. Try 'MEESHO100' or 'PAYTM50'." };
-  };
-
-  const removeCoupon = () => {
-    setActiveCoupon(null);
-    setCouponDiscount(0);
   };
 
   // Calculations
@@ -227,7 +313,69 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     0
   );
   const totalDiscount = totalMrp - subtotalPrice;
-  const totalPayable = Math.max(0, subtotalPrice - couponDiscount);
+
+  const couponDiscount = (() => {
+    if (!activeCoupon) return 0;
+    const match = storeConfig.coupons.find(
+      (c) => c.isActive && c.code.toUpperCase() === activeCoupon.toUpperCase()
+    );
+    if (!match || subtotalPrice < (match.minOrderAmount || 0)) return 0;
+    let d =
+      match.discountType === "percent"
+        ? Math.round((subtotalPrice * match.value) / 100)
+        : match.value;
+    if (match.discountType === "percent" && match.maxDiscount && match.maxDiscount > 0) {
+      d = Math.min(d, match.maxDiscount);
+    }
+    return Math.max(0, Math.min(d, subtotalPrice));
+  })();
+
+  const deliveryFee = (() => {
+    const fee = Number(storeConfig.checkout.defaultDeliveryFee || 0);
+    if (fee <= 0 || cart.length === 0) return 0;
+    const freeAbove = Number(storeConfig.checkout.freeDeliveryAbove || 0);
+    if (freeAbove > 0 && subtotalPrice >= freeAbove) return 0;
+    return fee;
+  })();
+
+  const totalPayable = Math.max(0, subtotalPrice - couponDiscount + deliveryFee);
+
+  const applyCoupon = (code: string) => {
+    const upper = code.trim().toUpperCase();
+    const match = storeConfig.coupons.find(
+      (c) => c.isActive && c.code.toUpperCase() === upper
+    );
+    if (!match) {
+      const sampleCodes = storeConfig.coupons
+        .filter((c) => c.isActive)
+        .slice(0, 2)
+        .map((c) => `'${c.code}'`)
+        .join(" or ");
+      return {
+        success: false,
+        message: sampleCodes
+          ? `Invalid coupon. Try ${sampleCodes}.`
+          : "Invalid or expired coupon code.",
+      };
+    }
+
+    if (match.minOrderAmount > 0 && subtotalPrice < match.minOrderAmount) {
+      return {
+        success: false,
+        message: `Minimum order of ₹${match.minOrderAmount} required for ${match.code}.`,
+      };
+    }
+
+    setActiveCoupon(match.code.toUpperCase());
+    return {
+      success: true,
+      message: match.description || `Coupon ${match.code} applied!`,
+    };
+  };
+
+  const removeCoupon = () => {
+    setActiveCoupon(null);
+  };
 
   const recordCompletedOrder = (order: Order) => {
     setOrders((prev) => {
@@ -257,7 +405,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           items: cart,
           address: addressToUse,
           paymentMethod,
-          couponDiscount,
+          couponCode: activeCoupon,
           paytmTransactionId: paytmTxnId,
         }),
       });
@@ -268,11 +416,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {}
 
-    // Fallback local order creation
     const orderId = "MSH-" + Math.floor(100000 + Math.random() * 900000);
     const today = new Date();
     const deliveryDateObj = new Date();
-    deliveryDateObj.setDate(today.getDate() + 3);
+    deliveryDateObj.setDate(
+      today.getDate() + Math.max(1, storeConfig.checkout.defaultDeliveryDays || 3)
+    );
 
     const newOrder: Order = {
       id: orderId,
@@ -284,7 +433,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         paytmTxnId || (paymentMethod === "paytm" ? "PTM" + Date.now() : undefined),
       totalAmount: totalPayable,
       discountAmount: totalDiscount + couponDiscount,
-      deliveryFee: 0,
+      deliveryFee,
       orderDate: today.toLocaleDateString("en-IN", {
         day: "numeric",
         month: "short",
@@ -302,23 +451,37 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return newOrder;
   };
 
-  const updateOrderStatus = async (orderId: string, status: Order["status"]) => {
-    setOrders((prev) =>
-      prev.map((ord) => (ord.id === orderId ? { ...ord, status } : ord))
-    );
+  const updateOrderStatus = async (
+    orderId: string,
+    status: Order["status"]
+  ): Promise<ActionResult> => {
     try {
-      await fetch("/api/orders", {
+      const res = await fetch("/api/orders", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId, status }),
       });
-    } catch {}
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        return {
+          success: false,
+          error: data?.error || "Failed to update order status",
+        };
+      }
+      setOrders((prev) =>
+        prev.map((ord) => (ord.id === orderId ? { ...ord, status } : ord))
+      );
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error while updating order" };
+    }
   };
 
   return (
     <CartContext.Provider
       value={{
         products,
+        storeConfig,
         cart,
         wishlist,
         addresses,
@@ -326,8 +489,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         orders,
         activeCoupon,
         couponDiscount,
+        deliveryFee,
         addProduct,
+        updateProduct,
         deleteProduct,
+        updateStoreConfig,
+        refreshConfig,
+        refreshProducts,
         addToCart,
         removeFromCart,
         updateQuantity,
@@ -342,6 +510,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         updateOrderStatus,
         cartCount,
         totalMrp,
+        subtotalPrice,
         totalDiscount,
         totalPayable,
       }}

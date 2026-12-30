@@ -14,67 +14,36 @@ import {
   ArrowRight,
   X,
 } from "lucide-react";
-import { categoriesList } from "@/data/mockProducts";
 
-const categoryTiles = [
-  {
-    label: "All Winter",
-    category: "All",
-    image: "https://images.unsplash.com/photo-1544923246-77307dd654cb?w=200&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Jackets",
-    category: "Jackets & Coats",
-    image: "https://images.unsplash.com/photo-1548883354-7622d03aca27?w=200&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Hoodies",
-    category: "Hoodies & Sweatshirts",
-    image: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=200&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Shawls",
-    category: "Shawls & Stoles",
-    image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=200&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Sweaters",
-    category: "Sweaters & Cardigans",
-    image: "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=200&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Blankets",
-    category: "Blankets & Quilts",
-    image: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=200&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Thermals",
-    category: "Thermal Wear",
-    image: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=200&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Boots",
-    category: "Winter Footwear",
-    image: "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=200&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Caps & Gloves",
-    category: "Caps & Gloves",
-    image: "https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?w=200&auto=format&fit=crop&q=80",
-  },
-  {
-    label: "Kids Winter",
-    category: "Jackets & Coats",
-    image: "https://images.unsplash.com/photo-1519457431-44ccd64a579b?w=200&auto=format&fit=crop&q=80",
-  },
-];
+const ALL_TILE = {
+  label: "All Winter",
+  category: "All",
+  image: "https://images.unsplash.com/photo-1544923246-77307dd654cb?w=200&auto=format&fit=crop&q=80",
+};
 
 function HomeContent() {
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get("category");
   const searchParam = searchParams.get("search");
 
-  const { products } = useCart();
+  const { products, storeConfig } = useCart();
+
+  const activeCategories = useMemo(() => {
+    return [...storeConfig.categories]
+      .filter((c) => c.isActive)
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+  }, [storeConfig.categories]);
+
+  const categoryTiles = useMemo(() => {
+    return [
+      ALL_TILE,
+      ...activeCategories.map((c) => ({
+        label: c.label || c.name,
+        category: c.name,
+        image: c.image,
+      })),
+    ];
+  }, [activeCategories]);
   const [selectedCategory, setSelectedCategory] = useState<string>(
     categoryParam || "All"
   );
@@ -174,24 +143,27 @@ function HomeContent() {
       </div>
 
       {/* Sale Coming Soon / Winter Maha Sale Banner */}
-      {!searchParam && (
+      {!searchParam && storeConfig.saleBanner.enabled && (
         <section className="px-2.5 sm:px-3 pt-2 pb-1 max-w-7xl mx-auto w-full">
           {/* Sleek Meesho Maha Sale Strip */}
           <div
             onClick={() => setSelectedCategory("All")}
-            className="bg-gradient-to-r from-[#6D071A] via-[#9E0B22] to-[#540945] rounded-xl px-3 py-2.5 text-white flex items-center justify-between gap-2 shadow-xs cursor-pointer"
+            style={{
+              background: `linear-gradient(to right, ${storeConfig.saleBanner.gradientFrom}, ${storeConfig.saleBanner.gradientVia}, ${storeConfig.saleBanner.gradientTo})`,
+            }}
+            className="rounded-xl px-3 py-2.5 text-white flex items-center justify-between gap-2 shadow-xs cursor-pointer"
           >
             <div className="bg-[#FFC700] text-[#6D071A] text-[9px] font-black px-2 py-1 rounded-md leading-tight text-center uppercase flex-shrink-0">
-              Winter
+              {storeConfig.saleBanner.badgeLine1}
               <br />
-              Maha Sale
+              {storeConfig.saleBanner.badgeLine2}
             </div>
             <div className="text-center flex-1 min-w-0">
               <p className="text-xs sm:text-sm font-black tracking-wide truncate">
-                WINTER SALE LIVE NOW
+                {storeConfig.saleBanner.title}
               </p>
               <p className="text-[11px] font-extrabold text-[#FFC700]">
-                UPTO 75% OFF
+                {storeConfig.saleBanner.subtitle}
               </p>
             </div>
             <div className="w-7 h-7 rounded-full bg-white text-[#6D071A] flex items-center justify-center flex-shrink-0 shadow-xs">
@@ -306,18 +278,18 @@ function HomeContent() {
                 >
                   All Winter Categories
                 </button>
-                {categoriesList.map((cat) => (
+                {activeCategories.map((cat) => (
                   <button
-                    key={cat}
+                    key={cat.id}
                     onClick={() => {
-                      setSelectedCategory(cat);
+                      setSelectedCategory(cat.name);
                       setActiveSheet(null);
                     }}
                     className={`w-full text-left py-2.5 px-3 rounded-lg font-medium ${
-                      selectedCategory === cat ? "bg-[#FDF4FA] text-[#540945] font-bold" : "text-gray-700"
+                      selectedCategory === cat.name ? "bg-[#FDF4FA] text-[#540945] font-bold" : "text-gray-700"
                     }`}
                   >
-                    {cat}
+                    {cat.name}
                   </button>
                 ))}
               </div>

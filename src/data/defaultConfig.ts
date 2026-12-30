@@ -1,0 +1,186 @@
+import { StoreConfig } from "@/types";
+
+export const DEFAULT_STORE_CONFIG: StoreConfig = {
+  storeName: "meesho",
+  storeSubtitle: "Winter Collection",
+  saleBanner: {
+    enabled: true,
+    badgeLine1: "Winter",
+    badgeLine2: "Maha Sale",
+    title: "WINTER SALE LIVE NOW",
+    subtitle: "UPTO 75% OFF",
+    gradientFrom: "#6D071A",
+    gradientVia: "#9E0B22",
+    gradientTo: "#540945",
+  },
+  checkout: {
+    enablePaytm: true,
+    enableCod: true,
+    defaultDeliveryFee: 0,
+    freeDeliveryAbove: 0,
+    defaultDeliveryDays: 3,
+    minOrderAmount: 0,
+  },
+  defaultSeller: {
+    name: "My Supplier Store",
+    rating: 4.9,
+    followerCount: 250,
+    productCount: 15,
+  },
+  categories: [
+    {
+      id: "cat-jackets",
+      name: "Jackets & Coats",
+      label: "Jackets",
+      subtitle: "Puffer, Windproof & Kids Jackets",
+      image:
+        "https://images.unsplash.com/photo-1548883354-7622d03aca27?w=300&auto=format&fit=crop&q=80",
+      subcategories: [
+        "Puffer Jackets",
+        "Trekking Jackets",
+        "Bomber Jackets",
+        "Windproof Coats",
+      ],
+      sortOrder: 1,
+      isActive: true,
+    },
+    {
+      id: "cat-hoodies",
+      name: "Hoodies & Sweatshirts",
+      label: "Hoodies",
+      subtitle: "Oversized Fleece Hoodies",
+      image:
+        "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=300&auto=format&fit=crop&q=80",
+      subcategories: [
+        "Oversized Hoodies",
+        "Fleece Sweatshirts",
+        "Graphic Hoodies",
+        "Zipper Hoodies",
+      ],
+      sortOrder: 2,
+      isActive: true,
+    },
+    {
+      id: "cat-shawls",
+      name: "Shawls & Stoles",
+      label: "Shawls",
+      subtitle: "Kashmiri Pashmina & Woolen Kurtis",
+      image:
+        "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=300&auto=format&fit=crop&q=80",
+      subcategories: [
+        "Pashmina Shawls",
+        "Kashmiri Embroidered",
+        "Woolen Kurtis",
+        "Silk Wool Drapes",
+      ],
+      sortOrder: 3,
+      isActive: true,
+    },
+    {
+      id: "cat-sweaters",
+      name: "Sweaters & Cardigans",
+      label: "Sweaters",
+      subtitle: "Cable Knit & Turtle Neck Sweaters",
+      image:
+        "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=300&auto=format&fit=crop&q=80",
+      subcategories: [
+        "Buttoned Cardigans",
+        "Turtle Neck Sweaters",
+        "Cable Knit Sweaters",
+        "V-Neck Pullovers",
+      ],
+      sortOrder: 4,
+      isActive: true,
+    },
+    {
+      id: "cat-blankets",
+      name: "Blankets & Quilts",
+      label: "Blankets",
+      subtitle: "Korean Mink Blankets & Comforters",
+      image:
+        "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=300&auto=format&fit=crop&q=80",
+      subcategories: [
+        "Korean Mink Blankets",
+        "Reversible Comforters",
+        "Heavy Winter Quilts",
+        "Fleece Throws",
+      ],
+      sortOrder: 5,
+      isActive: true,
+    },
+    {
+      id: "cat-thermals",
+      name: "Thermal Wear",
+      label: "Thermals",
+      subtitle: "Warm Ribbed Innerwear Sets",
+      image:
+        "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=300&auto=format&fit=crop&q=80",
+      subcategories: [
+        "Body Warmers",
+        "Thermal Tops",
+        "Thermal Bottoms",
+        "Ultra-Warm Sets",
+      ],
+      sortOrder: 6,
+      isActive: true,
+    },
+    {
+      id: "cat-footwear",
+      name: "Winter Footwear",
+      label: "Boots",
+      subtitle: "Fur Lined Ankle & Snow Boots",
+      image:
+        "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=300&auto=format&fit=crop&q=80",
+      subcategories: [
+        "Ankle Fur Boots",
+        "Snow Boots",
+        "Warm Woolen Slippers",
+        "Winter Sneakers",
+      ],
+      sortOrder: 7,
+      isActive: true,
+    },
+    {
+      id: "cat-caps",
+      name: "Caps & Gloves",
+      label: "Caps & Gloves",
+      subtitle: "Beanie Mufflers & Touchscreen Gloves",
+      image:
+        "https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?w=300&auto=format&fit=crop&q=80",
+      subcategories: [
+        "Beanie Caps",
+        "Fleece Neck Warmers",
+        "Touchscreen Gloves",
+        "Mufflers",
+      ],
+      sortOrder: 8,
+      isActive: true,
+    },
+  ],
+  coupons: [
+    {
+      code: "MEESHO100",
+      discountType: "flat",
+      value: 100,
+      minOrderAmount: 299,
+      description: "Flat ₹100 off on orders ₹299+",
+      isActive: true,
+    },
+    {
+      code: "WELCOME100",
+      discountType: "flat",
+      value: 100,
+      minOrderAmount: 299,
+      description: "Welcome offer: ₹100 instant off",
+      isActive: true,
+    },
+    {
+      code: "PAYTM50",
+      discountType: "flat",
+      value: 50,
+      minOrderAmount: 199,
+      description: "Paytm special ₹50 extra discount",
+      isActive: true,
+    },
+  ],
+};

@@ -75,10 +75,10 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-bold mb-3 uppercase tracking-wider text-[11px]">For Suppliers</h4>
             <ul className="space-y-2 text-gray-400">
+              <li><Link href="/admin" className="hover:text-white transition font-medium text-[#FFA800]">Admin Panel (Products & Config)</Link></li>
               <li><Link href="/dashboard" className="hover:text-white transition font-medium text-pink-400">Supplier Dashboard</Link></li>
-              <li><Link href="/dashboard" className="hover:text-white transition">Add New Product</Link></li>
+              <li><Link href="/admin" className="hover:text-white transition">Add New Product</Link></li>
               <li><Link href="/dashboard" className="hover:text-white transition">Sell on Meesho</Link></li>
-              <li><Link href="/dashboard" className="hover:text-white transition">How it Works</Link></li>
               <li><Link href="/dashboard" className="hover:text-white transition">Pricing & Commission (0%)</Link></li>
             </ul>
           </div>

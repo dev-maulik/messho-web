@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 
 export default function SupplierDashboard() {
-  const { products, orders: contextOrders, addProduct, deleteProduct, updateOrderStatus } = useCart();
+  const { products, orders: contextOrders, storeConfig, addProduct, deleteProduct, updateOrderStatus } = useCart();
   const [allOrders, setAllOrders] = useState<Order[] | null>(null);
 
   useEffect(() => {
@@ -42,10 +42,14 @@ export default function SupplierDashboard() {
   const orders = allOrders ?? contextOrders;
 
   const handleStatusChange = async (orderId: string, status: Order["status"]) => {
+    const res = await updateOrderStatus(orderId, status);
+    if (!res.success) {
+      alert(res.error || "Please sign in via /admin to update orders.");
+      return;
+    }
     setAllOrders((prev) =>
       prev ? prev.map((o) => (o.id === orderId ? { ...o, status } : o)) : prev
     );
-    await updateOrderStatus(orderId, status);
   };
 
   const [showAddModal, setShowAddModal] = useState(false);
@@ -68,7 +72,7 @@ export default function SupplierDashboard() {
 
   const totalRevenue = orders.reduce((sum, o) => sum + o.totalAmount, 0);
 
-  const handleCreateProduct = (e: React.FormEvent) => {
+  const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProd.name || !newProd.price) {
       alert("Please fill in required product fields");
@@ -78,7 +82,7 @@ export default function SupplierDashboard() {
     const created: Product = {
       id: "win-custom-" + Date.now(),
       name: newProd.name,
-      category: newProd.category || "Winter Collection",
+      category: newProd.category || storeConfig.categories[0]?.name || "Jackets & Coats",
       subcategory: newProd.subcategory || "Winter Wear",
       price: Number(newProd.price),
       mrp: Number(newProd.mrp) || Number(newProd.price) * 2,
@@ -112,7 +116,11 @@ export default function SupplierDashboard() {
       isBestSeller: true,
     };
 
-    addProduct(created);
+    const res = await addProduct(created);
+    if (!res.success) {
+      alert(res.error || "Please sign in at /admin to publish products.");
+      return;
+    }
     setShowAddModal(false);
     alert("New product published to catalog successfully!");
   };
@@ -145,13 +153,21 @@ export default function SupplierDashboard() {
             </div>
           </div>
 
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="bg-[#540945] hover:bg-[#3D0632] text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#FFA800]" />
-            <span>Add Product</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/admin"
+              className="border border-[#540945] text-[#540945] hover:bg-[#FDF4FA] font-bold text-xs px-3 py-2 rounded-lg transition"
+            >
+              Open Full Admin Panel →
+            </Link>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="bg-[#540945] hover:bg-[#3D0632] text-white font-bold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#FFA800]" />
+              <span>Add Product</span>
+            </button>
+          </div>
         </div>
 
         {/* 4 Clean White Metrics Cards */}
@@ -304,6 +320,7 @@ export default function SupplierDashboard() {
                         >
                           <option value="Ordered">Ordered</option>
                           <option value="Shipped">Shipped</option>
+                          <option value="Near Delivery Hub">Near Delivery Hub</option>
                           <option value="Out for Delivery">Out for Delivery</option>
                           <option value="Delivered">Delivered</option>
                         </select>
@@ -344,7 +361,12 @@ export default function SupplierDashboard() {
                   </div>
                 </div>
                 <button
-                  onClick={() => deleteProduct(p.id)}
+                  onClick={async () => {
+                    const res = await deleteProduct(p.id);
+                    if (!res.success) {
+                      alert(res.error || "Please sign in at /admin to delete products.");
+                    }
+                  }}
                   className="p-2 text-gray-400 hover:text-red-500 transition cursor-pointer"
                   title="Remove from Catalog"
                 >

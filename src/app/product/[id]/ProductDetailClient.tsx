@@ -25,8 +25,16 @@ export default function ProductDetailClient({ id }: { id: string }) {
   const { products, addToCart, wishlist, toggleWishlist, cartCount } = useCart();
 
   const product = products.find((p) => p.id === id) || products[0];
-  const [selectedImg, setSelectedImg] = useState<string>(product.images[0]);
-  const [selectedSize, setSelectedSize] = useState<string>(product.sizes[0] || "Free Size");
+  const [selectedImgState, setSelectedImg] = useState<string | null>(null);
+  const [selectedSizeState, setSelectedSize] = useState<string | null>(null);
+  const selectedImg =
+    selectedImgState && product.images.includes(selectedImgState)
+      ? selectedImgState
+      : product.images[0];
+  const selectedSize =
+    selectedSizeState && product.sizes.includes(selectedSizeState)
+      ? selectedSizeState
+      : product.sizes[0] || "Free Size";
   const [pincode, setPincode] = useState("");
   const [pincodeStatus, setPincodeStatus] = useState<string | null>(null);
   const [addedAlert, setAddedAlert] = useState(false);

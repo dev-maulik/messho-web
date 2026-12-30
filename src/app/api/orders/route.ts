@@ -1,7 +1,21 @@
 import { NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/adminAuth";
+import {
+  calculateCouponDiscount,
+  calculateDeliveryFee,
+  getLocalProducts,
+  getStoreConfigServer,
+} from "@/lib/serverStore";
 import { getSupabaseAdmin, mapDbOrderToApp } from "@/lib/supabase";
-import { initialProducts } from "@/data/mockProducts";
 import { CartItem, DeliveryAddress, Order } from "@/types";
+
+const ALLOWED_ORDER_STATUSES = new Set<Order["status"]>([
+  "Ordered",
+  "Shipped",
+  "Near Delivery Hub",
+  "Out for Delivery",
+  "Delivered",
+]);
 
 export async function GET(req: Request) {
   try {
@@ -33,7 +47,6 @@ export async function GET(req: Request) {
       });
     }
 
-    // If ?ids=MSH-1,MSH-2 is passed, return only those orders (for customer's My Orders)
     if (idsParam !== null) {
       const ids = idsParam
         .split(",")
@@ -97,13 +110,13 @@ export async function POST(req: Request) {
       items,
       address,
       paymentMethod = "cod",
-      couponDiscount = 0,
+      couponCode,
       paytmTransactionId,
     } = body as {
       items: CartItem[];
       address: DeliveryAddress;
       paymentMethod: "paytm" | "cod";
-      couponDiscount?: number;
+      couponCode?: string | null;
       paytmTransactionId?: string;
     };
 
@@ -114,9 +127,24 @@ export async function POST(req: Request) {
       );
     }
 
-    const supabase = getSupabaseAdmin();
+    const { config } = await getStoreConfigServer();
 
-    // Calculate authoritative totals on the backend
+    if (paymentMethod === "cod" && !config.checkout.enableCod) {
+      return NextResponse.json(
+        { success: false, error: "Cash on Delivery is currently disabled" },
+        { status: 400 }
+      );
+    }
+    if (paymentMethod === "paytm" && !config.checkout.enablePaytm) {
+      return NextResponse.json(
+        { success: false, error: "Paytm payment is currently disabled" },
+        { status: 400 }
+      );
+    }
+
+    const supabase = getSupabaseAdmin();
+    const localProducts = getLocalProducts();
+
     let totalMrp = 0;
     let subtotal = 0;
 
@@ -135,7 +163,7 @@ export async function POST(req: Request) {
           unitMrp = Number(dbProd.mrp);
         }
       } else {
-        const localProd = initialProducts.find((p) => p.id === item.product.id);
+        const localProd = localProducts.find((p) => p.id === item.product.id);
         if (localProd) {
           unitPrice = localProd.price;
           unitMrp = localProd.mrp;
@@ -146,13 +174,34 @@ export async function POST(req: Request) {
       subtotal += unitPrice * item.quantity;
     }
 
-    const totalAmount = Math.max(0, subtotal - Number(couponDiscount || 0));
-    const discountAmount = Math.max(0, totalMrp - totalAmount);
+    if (
+      config.checkout.minOrderAmount > 0 &&
+      subtotal < config.checkout.minOrderAmount
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Minimum order amount is ₹${config.checkout.minOrderAmount}`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const { discount: serverCouponDiscount } = calculateCouponDiscount(
+      couponCode,
+      subtotal,
+      config.coupons
+    );
+    const deliveryFee = calculateDeliveryFee(subtotal, config);
+    const totalAmount = Math.max(0, subtotal - serverCouponDiscount + deliveryFee);
+    const discountAmount = Math.max(0, totalMrp - (subtotal - serverCouponDiscount));
 
     const orderId = "MSH-" + Math.floor(100000 + Math.random() * 900000);
     const today = new Date();
     const deliveryDateObj = new Date();
-    deliveryDateObj.setDate(today.getDate() + 3);
+    deliveryDateObj.setDate(
+      today.getDate() + Math.max(1, config.checkout.defaultDeliveryDays || 3)
+    );
 
     const newOrder: Order = {
       id: orderId,
@@ -165,7 +214,7 @@ export async function POST(req: Request) {
         (paymentMethod === "paytm" ? "PTM_" + Date.now() : undefined),
       totalAmount,
       discountAmount,
-      deliveryFee: 0,
+      deliveryFee,
       orderDate: today.toLocaleDateString("en-IN", {
         day: "numeric",
         month: "short",
@@ -215,15 +264,23 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
+    const isAdmin = await isAdminAuthenticated();
+    if (!isAdmin) {
+      return NextResponse.json(
+        { success: false, error: "Admin authentication required" },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     const { orderId, status } = body as {
       orderId: string;
       status: Order["status"];
     };
 
-    if (!orderId || !status) {
+    if (!orderId || !status || !ALLOWED_ORDER_STATUSES.has(status)) {
       return NextResponse.json(
-        { success: false, error: "orderId and status are required" },
+        { success: false, error: "Valid orderId and status are required" },
         { status: 400 }
       );
     }

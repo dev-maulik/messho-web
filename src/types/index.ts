@@ -57,7 +57,7 @@ export interface Order {
   items: CartItem[];
   address: DeliveryAddress;
   paymentMethod: "paytm" | "cod";
-  paymentStatus: "PENDING" | "PAID" | "COD";
+  paymentStatus: "PENDING" | "PAID" | "FAILED" | "COD";
   paytmTransactionId?: string;
   totalAmount: number;
   discountAmount: number;
@@ -65,4 +65,63 @@ export interface Order {
   orderDate: string;
   estimatedDeliveryDate: string;
   status: "Ordered" | "Shipped" | "Near Delivery Hub" | "Out for Delivery" | "Delivered";
+}
+
+export interface CategoryConfig {
+  id: string;
+  name: string;
+  label: string;
+  subtitle: string;
+  image: string;
+  subcategories: string[];
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface CouponConfig {
+  code: string;
+  discountType: "flat" | "percent";
+  value: number;
+  minOrderAmount: number;
+  maxDiscount?: number;
+  description: string;
+  isActive: boolean;
+}
+
+export interface SaleBannerConfig {
+  enabled: boolean;
+  badgeLine1: string;
+  badgeLine2: string;
+  title: string;
+  subtitle: string;
+  gradientFrom: string;
+  gradientVia: string;
+  gradientTo: string;
+}
+
+export interface CheckoutConfig {
+  enablePaytm: boolean;
+  enableCod: boolean;
+  defaultDeliveryFee: number;
+  freeDeliveryAbove: number;
+  defaultDeliveryDays: number;
+  minOrderAmount: number;
+}
+
+export interface SellerConfig {
+  name: string;
+  rating: number;
+  followerCount: number;
+  productCount: number;
+}
+
+export interface StoreConfig {
+  storeName: string;
+  storeSubtitle: string;
+  saleBanner: SaleBannerConfig;
+  checkout: CheckoutConfig;
+  defaultSeller: SellerConfig;
+  categories: CategoryConfig[];
+  coupons: CouponConfig[];
+  updatedAt?: string;
 }

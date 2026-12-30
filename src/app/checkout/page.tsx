@@ -17,6 +17,7 @@ import {
   Edit2,
   Truck,
   ShieldCheck,
+  Banknote,
 } from "lucide-react";
 
 declare global {
@@ -42,13 +43,18 @@ export default function CheckoutPage() {
     totalPayable,
     totalDiscount,
     totalMrp,
+    activeCoupon,
     couponDiscount,
+    deliveryFee,
+    storeConfig,
     createOrder,
     recordCompletedOrder,
   } = useCart();
 
   const [activeStep, setActiveStep] = useState<"address" | "payment" | "summary">("address");
-  const [selectedPaytmOption, setSelectedPaytmOption] = useState<"upi" | "wallet" | "card">("upi");
+  const [selectedPaytmOption, setSelectedPaytmOption] = useState<"upi" | "wallet" | "card" | "cod">(
+    storeConfig.checkout.enablePaytm ? "upi" : "cod"
+  );
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [isPaytmModalOpen, setIsPaytmModalOpen] = useState(false);
   const [isInitiating, setIsInitiating] = useState(false);
@@ -173,6 +179,17 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (selectedPaytmOption === "cod") {
+      setIsInitiating(true);
+      try {
+        const order = await createOrder("cod");
+        router.push(`/order-success?id=${order.id}`);
+      } finally {
+        setIsInitiating(false);
+      }
+      return;
+    }
+
     setIsInitiating(true);
     try {
       const res = await fetch("/api/paytm/initiate", {
@@ -181,7 +198,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           items: cart,
           address: selectedAddress,
-          couponDiscount,
+          couponCode: activeCoupon,
         }),
       });
       const data = await res.json();
@@ -239,7 +256,9 @@ export default function CheckoutPage() {
 
       const today = new Date();
       const deliveryDateObj = new Date();
-      deliveryDateObj.setDate(today.getDate() + 3);
+      deliveryDateObj.setDate(
+        today.getDate() + Math.max(1, storeConfig.checkout.defaultDeliveryDays || 3)
+      );
       recordCompletedOrder({
         id: sandboxOrderId,
         items: [...cart],
@@ -249,7 +268,7 @@ export default function CheckoutPage() {
         paytmTransactionId: txnId,
         totalAmount: totalPayable,
         discountAmount: totalDiscount + couponDiscount,
-        deliveryFee: 0,
+        deliveryFee,
         orderDate: today.toLocaleDateString("en-IN", {
           day: "numeric",
           month: "short",
@@ -274,7 +293,9 @@ export default function CheckoutPage() {
   const isAddressDone = activeStep === "payment" || activeStep === "summary";
 
   const paytmMethodLabel =
-    selectedPaytmOption === "upi"
+    selectedPaytmOption === "cod"
+      ? "Cash on Delivery (COD)"
+      : selectedPaytmOption === "upi"
       ? "Paytm UPI / QR Code"
       : selectedPaytmOption === "wallet"
       ? "Paytm Wallet"
@@ -556,69 +577,101 @@ export default function CheckoutPage() {
         {activeStep === "payment" && (
           <div className="max-w-2xl mx-auto space-y-3">
             {/* Paytm Header Banner */}
-            <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="font-black text-[#002E6E] text-base">
-                    pay<span className="text-[#00B9F5]">tm</span>
-                  </span>
-                  <span className="text-xs font-bold text-gray-800">
-                    Online Payment Options
-                  </span>
+            {storeConfig.checkout.enablePaytm && (
+              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
+                <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-black text-[#002E6E] text-base">
+                      pay<span className="text-[#00B9F5]">tm</span>
+                    </span>
+                    <span className="text-xs font-bold text-gray-800">
+                      Online Payment Options
+                    </span>
+                  </div>
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
                 </div>
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              </div>
 
-              <div className="space-y-2.5">
-                {[
-                  {
-                    id: "upi",
-                    title: "UPI (Paytm / GPay / PhonePe / QR)",
-                    sub: "Instant payment via UPI ID or QR Code",
-                  },
-                  {
-                    id: "wallet",
-                    title: "Paytm Wallet",
-                    sub: "Pay directly from your Paytm Wallet",
-                  },
-                  {
-                    id: "card",
-                    title: "Debit / Credit Card & NetBanking",
-                    sub: "Visa, Mastercard, RuPay & major Indian banks",
-                  },
-                ].map((opt) => {
-                  const isSelected = selectedPaytmOption === opt.id;
-                  return (
-                    <div
-                      key={opt.id}
-                      onClick={() => setSelectedPaytmOption(opt.id as typeof selectedPaytmOption)}
-                      className={`p-3.5 rounded-xl border-2 transition cursor-pointer flex items-center justify-between ${
-                        isSelected
-                          ? "border-[#540945] bg-[#FDF4FA]/40"
-                          : "border-gray-200 hover:border-gray-300"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <input
-                          type="radio"
-                          name="paytm_option"
-                          checked={isSelected}
-                          onChange={() =>
-                            setSelectedPaytmOption(opt.id as typeof selectedPaytmOption)
-                          }
-                          className="accent-[#540945]"
-                        />
-                        <div>
-                          <p className="text-xs font-bold text-gray-900">{opt.title}</p>
-                          <p className="text-[11px] text-gray-500 mt-0.5">{opt.sub}</p>
+                <div className="space-y-2.5">
+                  {[
+                    {
+                      id: "upi",
+                      title: "UPI (Paytm / GPay / PhonePe / QR)",
+                      sub: "Instant payment via UPI ID or QR Code",
+                    },
+                    {
+                      id: "wallet",
+                      title: "Paytm Wallet",
+                      sub: "Pay directly from your Paytm Wallet",
+                    },
+                    {
+                      id: "card",
+                      title: "Debit / Credit Card & NetBanking",
+                      sub: "Visa, Mastercard, RuPay & major Indian banks",
+                    },
+                  ].map((opt) => {
+                    const isSelected = selectedPaytmOption === opt.id;
+                    return (
+                      <div
+                        key={opt.id}
+                        onClick={() => setSelectedPaytmOption(opt.id as typeof selectedPaytmOption)}
+                        className={`p-3.5 rounded-xl border-2 transition cursor-pointer flex items-center justify-between ${
+                          isSelected
+                            ? "border-[#540945] bg-[#FDF4FA]/40"
+                            : "border-gray-200 hover:border-gray-300"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="radio"
+                            name="paytm_option"
+                            checked={isSelected}
+                            onChange={() =>
+                              setSelectedPaytmOption(opt.id as typeof selectedPaytmOption)
+                            }
+                            className="accent-[#540945]"
+                          />
+                          <div>
+                            <p className="text-xs font-bold text-gray-900">{opt.title}</p>
+                            <p className="text-[11px] text-gray-500 mt-0.5">{opt.sub}</p>
+                          </div>
                         </div>
+                        <Smartphone className="w-4 h-4 text-[#002E6E] flex-shrink-0" />
                       </div>
-                      <Smartphone className="w-4 h-4 text-[#002E6E] flex-shrink-0" />
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
+
+            {storeConfig.checkout.enableCod && (
+              <div
+                onClick={() => setSelectedPaytmOption("cod")}
+                className={`bg-white p-4 rounded-xl border-2 transition cursor-pointer flex items-center justify-between shadow-2xs ${
+                  selectedPaytmOption === "cod"
+                    ? "border-[#540945] bg-[#FDF4FA]/40"
+                    : "border-gray-200 hover:border-gray-300"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="paytm_option"
+                    checked={selectedPaytmOption === "cod"}
+                    onChange={() => setSelectedPaytmOption("cod")}
+                    className="accent-[#540945]"
+                  />
+                  <div>
+                    <p className="text-xs font-bold text-gray-900">
+                      Cash on Delivery (COD)
+                    </p>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Pay in cash or UPI when your order arrives
+                    </p>
+                  </div>
+                </div>
+                <Banknote className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+              </div>
+            )}
 
             {/* Price Details Card */}
             <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
@@ -640,6 +693,12 @@ export default function CheckoutPage() {
                     <span>- ₹{couponDiscount}</span>
                   </div>
                 )}
+                <div className="flex justify-between text-gray-600">
+                  <span>Delivery Fee</span>
+                  <span className={deliveryFee === 0 ? "text-emerald-600 font-semibold" : ""}>
+                    {deliveryFee === 0 ? "FREE" : `+ ₹${deliveryFee}`}
+                  </span>
+                </div>
               </div>
               <div className="pt-3 flex justify-between items-baseline font-bold text-gray-900">
                 <span className="text-sm">Order Total</span>
@@ -657,7 +716,10 @@ export default function CheckoutPage() {
               <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
                 <div className="flex items-center gap-2 pb-2.5 mb-3 border-b border-gray-100 text-xs font-bold text-gray-800">
                   <Truck className="w-4 h-4 text-[#540945]" />
-                  <span>Estimated Delivery in 2–3 Days (Free Delivery)</span>
+                  <span>
+                    Estimated Delivery in {storeConfig.checkout.defaultDeliveryDays || 3} Days{" "}
+                    {deliveryFee === 0 ? "(Free Delivery)" : `(₹${deliveryFee} Delivery)`}
+                  </span>
                 </div>
                 <div className="space-y-3">
                   {cart.map((item) => (
@@ -758,6 +820,12 @@ export default function CheckoutPage() {
                       <span>- ₹{couponDiscount}</span>
                     </div>
                   )}
+                  <div className="flex justify-between text-gray-600">
+                    <span>Delivery Fee</span>
+                    <span className={deliveryFee === 0 ? "text-emerald-600 font-semibold" : ""}>
+                      {deliveryFee === 0 ? "FREE" : `+ ₹${deliveryFee}`}
+                    </span>
+                  </div>
                 </div>
                 <div className="pt-3 flex justify-between items-baseline font-bold text-gray-900">
                   <span className="text-sm">Order Total</span>
@@ -805,7 +873,7 @@ export default function CheckoutPage() {
                   ₹{totalPayable}
                 </span>
                 <span className="text-[10px] font-bold text-[#002E6E] uppercase">
-                  Paytm Selected
+                  {selectedPaytmOption === "cod" ? "COD Selected" : "Paytm Selected"}
                 </span>
               </div>
               <button
@@ -823,7 +891,7 @@ export default function CheckoutPage() {
                   ₹{totalPayable}
                 </span>
                 <span className="text-[10px] font-bold text-[#002E6E] uppercase">
-                  Paytm Payment
+                  {selectedPaytmOption === "cod" ? "Cash on Delivery" : "Paytm Payment"}
                 </span>
               </div>
               <button
@@ -832,7 +900,13 @@ export default function CheckoutPage() {
                 disabled={isInitiating}
                 className="bg-[#540945] hover:bg-[#3D0632] text-white font-bold px-8 py-3 rounded-lg text-sm transition shadow-sm cursor-pointer disabled:opacity-70"
               >
-                {isInitiating ? "Opening Paytm..." : "Pay Now"}
+                {isInitiating
+                  ? selectedPaytmOption === "cod"
+                    ? "Placing Order..."
+                    : "Opening Paytm..."
+                  : selectedPaytmOption === "cod"
+                  ? "Place Order"
+                  : "Pay Now"}
               </button>
             </>
           )}

@@ -60,3 +60,23 @@ CREATE POLICY "Allow all products ops" ON products
 
 CREATE POLICY "Allow all orders ops" ON orders
   FOR ALL USING (true) WITH CHECK (true);
+
+-- 3. Store Settings & Dynamic Configurations Table (Categories, Coupons, Banner, Checkout)
+CREATE TABLE IF NOT EXISTS store_settings (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE store_settings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public read store_settings" ON store_settings
+  FOR SELECT USING (true);
+
+CREATE POLICY "Allow all store_settings ops" ON store_settings
+  FOR ALL USING (true) WITH CHECK (true);
+
+-- 4. Optional: Public Storage Bucket for Admin Product & Category Images
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('product-images', 'product-images', true)
+ON CONFLICT (id) DO NOTHING;

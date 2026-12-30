@@ -9,7 +9,7 @@ import { useCart } from "@/context/CartContext";
 
 export default function Header() {
   const router = useRouter();
-  const { cartCount, wishlist } = useCart();
+  const { cartCount, wishlist, storeConfig } = useCart();
   const [searchTerm, setSearchTerm] = useState("");
 
   const handleSearch = (e: React.FormEvent) => {
@@ -30,10 +30,10 @@ export default function Header() {
           <MeeshoLogo size="sm" variant="badge" />
           <div className="leading-tight">
             <span className="font-extrabold text-base sm:text-xl text-[#540945] block tracking-tight">
-              meesho
+              {storeConfig.storeName || "meesho"}
             </span>
             <span className="text-[10px] text-gray-500 font-medium hidden sm:block">
-              Winter Collection
+              {storeConfig.storeSubtitle || "Winter Collection"}
             </span>
           </div>
         </div>

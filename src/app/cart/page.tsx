@@ -16,13 +16,22 @@ export default function CartPage() {
     updateQuantity,
     cartCount,
     totalMrp,
+    subtotalPrice,
     totalDiscount,
     totalPayable,
     activeCoupon,
     couponDiscount,
+    deliveryFee,
+    storeConfig,
     applyCoupon,
     removeCoupon,
   } = useCart();
+
+  const minOrderShortfall =
+    storeConfig.checkout.minOrderAmount > 0 &&
+    subtotalPrice < storeConfig.checkout.minOrderAmount
+      ? storeConfig.checkout.minOrderAmount - subtotalPrice
+      : 0;
 
   const [couponCode, setCouponCode] = useState("");
   const [couponMsg, setCouponMsg] = useState<{ success: boolean; message: string } | null>(null);
@@ -251,12 +260,24 @@ export default function CartPage() {
                     <span>- ₹{couponDiscount}</span>
                   </div>
                 )}
+                <div className="flex justify-between text-gray-600">
+                  <span>Delivery Fee</span>
+                  <span className={deliveryFee === 0 ? "text-emerald-600 font-semibold" : ""}>
+                    {deliveryFee === 0 ? "FREE" : `+ ₹${deliveryFee}`}
+                  </span>
+                </div>
               </div>
 
               <div className="pt-3 flex justify-between items-baseline font-bold text-gray-900">
                 <span className="text-sm">Order Total</span>
                 <span className="text-base">₹{totalPayable}</span>
               </div>
+
+              {minOrderShortfall > 0 && (
+                <div className="mt-3 bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold px-3 py-2 rounded-lg text-center">
+                  Add ₹{minOrderShortfall} more to reach minimum order of ₹{storeConfig.checkout.minOrderAmount}
+                </div>
+              )}
 
               {totalDiscount + couponDiscount > 0 && (
                 <div className="mt-3 bg-emerald-50 text-emerald-700 text-[11px] font-semibold px-3 py-2 rounded-lg text-center">
@@ -283,8 +304,9 @@ export default function CartPage() {
             </a>
           </div>
           <button
+            disabled={minOrderShortfall > 0}
             onClick={() => router.push("/checkout")}
-            className="bg-[#540945] hover:bg-[#3D0632] text-white font-bold px-8 py-3 rounded-lg text-sm transition shadow-sm cursor-pointer"
+            className="bg-[#540945] hover:bg-[#3D0632] text-white font-bold px-8 py-3 rounded-lg text-sm transition shadow-sm cursor-pointer disabled:opacity-50"
           >
             Continue
           </button>
