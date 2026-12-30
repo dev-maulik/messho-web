@@ -35,6 +35,7 @@ export async function POST() {
     const supabase = getSupabaseAdmin();
     if (supabase) {
       await supabase.from("products").delete().like("id", "win-%");
+      await supabase.from("products").delete().like("id", "msh-%");
 
       const seedRows = initialProducts.map((p) => ({
         id: p.id,
@@ -60,15 +61,18 @@ export async function POST() {
         is_best_seller: Boolean(p.isBestSeller),
       }));
 
-      const { error } = await supabase
-        .from("products")
-        .upsert(seedRows, { onConflict: "id" });
+      for (let i = 0; i < seedRows.length; i += 100) {
+        const chunk = seedRows.slice(i, i + 100);
+        const { error } = await supabase
+          .from("products")
+          .upsert(chunk, { onConflict: "id" });
 
-      if (error) {
-        return NextResponse.json(
-          { success: false, error: error.message },
-          { status: 500 }
-        );
+        if (error) {
+          return NextResponse.json(
+            { success: false, error: error.message },
+            { status: 500 }
+          );
+        }
       }
     }
 

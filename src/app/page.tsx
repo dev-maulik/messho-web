@@ -73,6 +73,8 @@ function HomeContent() {
   const [activeSheet, setActiveSheet] = useState<"sort" | "category" | "gender" | "filters" | null>(
     null
   );
+  const [visibleLimit, setVisibleLimit] = useState(30);
+  const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
 
   // Filtered products list
   const filteredProducts = useMemo(() => {
@@ -107,6 +109,21 @@ function HomeContent() {
         return 0;
       });
   }, [products, selectedCategory, selectedGender, maxPrice, minRating, searchParam, sortBy]);
+
+  React.useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleLimit((prev) => prev + 30);
+        }
+      },
+      { rootMargin: "400px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [filteredProducts.length]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white pb-16 md:pb-0 select-none sm:select-auto">
@@ -474,11 +491,25 @@ function HomeContent() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {filteredProducts.slice(0, visibleLimit).map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+            {visibleLimit < filteredProducts.length && (
+              <div ref={loadMoreRef} className="py-5 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((prev) => prev + 30)}
+                  className="px-6 py-2 rounded-full border border-[#9F2089] text-[#9F2089] text-xs font-bold hover:bg-[#FDF4FA] transition cursor-pointer"
+                >
+                  Load More ({Math.min(visibleLimit, filteredProducts.length)} of{" "}
+                  {filteredProducts.length})
+                </button>
+              </div>
+            )}
+          </>
         )}
       </main>
 

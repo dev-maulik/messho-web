@@ -139,7 +139,7 @@ export default function AdminPage() {
         return;
       }
       await Promise.all([refreshProducts(), refreshConfig()]);
-      notify("success", `Synced ${data.count || 30} reference products & categories!`);
+      notify("success", `Synced ${data.count || 430} reference products & categories!`);
     } catch {
       notify("error", "Network error syncing catalog");
     } finally {
@@ -232,7 +232,7 @@ export default function AdminPage() {
               className="px-3 py-1.5 bg-[#9F2089] hover:bg-[#570D48] text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingCatalog ? "animate-spin" : ""}`} />
-              <span>{syncingCatalog ? "Syncing..." : "Sync Listing (30)"}</span>
+              <span>{syncingCatalog ? "Syncing..." : "Sync Listing (430)"}</span>
             </button>
             <Link
               href="/"
