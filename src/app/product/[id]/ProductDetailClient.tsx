@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
+import MeeshoLogo from "@/components/MeeshoLogo";
+import OfferTimer from "@/components/OfferTimer";
 import { useCart } from "@/context/CartContext";
 import {
   Star,
@@ -18,6 +20,7 @@ import {
   Search,
   ShoppingCart,
   ChevronsRight,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function ProductDetailClient({ id }: { id: string }) {
@@ -68,23 +71,49 @@ export default function ProductDetailClient({ id }: { id: string }) {
     }
   };
 
+  const handleShare = async () => {
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      if (typeof navigator !== "undefined" && navigator.share) {
+        await navigator.share({
+          title: product.name,
+          text: `Check out ${product.name} at ₹${product.price}`,
+          url: shareUrl,
+        });
+        return;
+      }
+      if (typeof navigator !== "undefined" && navigator.clipboard && shareUrl) {
+        await navigator.clipboard.writeText(shareUrl);
+        setAddedAlert(true);
+        setTimeout(() => setAddedAlert(false), 2000);
+      }
+    } catch {
+      // Share cancelled by user
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F5F7] pb-20 sm:pb-0">
-      {/* Real Meesho App Top Bar (No Search Input Box) */}
-      <header className="sticky top-0 z-40 bg-white border-b border-gray-100 px-3 sm:px-6 py-2.5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <button
-            onClick={() => router.back()}
-            className="p-1.5 -ml-1 text-gray-800 hover:text-[#540945] cursor-pointer"
-            aria-label="Go back"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
+      {/* Meesho Reference Top Bar */}
+      <header className="sticky top-0 z-40 bg-white border-b border-[#EAEAF2] px-3 sm:px-6 py-2.5">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => router.back()}
+              className="p-1.5 -ml-1 text-[#353543] hover:text-[#9F2089] cursor-pointer"
+              aria-label="Go back"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <Link href="/" aria-label="Home" className="flex items-center">
+              <MeeshoLogo className="h-6 sm:h-7 w-auto" />
+            </Link>
+          </div>
 
           <div className="flex items-center gap-3 sm:gap-4">
             <Link
               href="/"
-              className="p-1.5 text-gray-700 hover:text-[#540945]"
+              className="p-1.5 text-[#353543] hover:text-[#9F2089]"
               aria-label="Search"
             >
               <Search className="w-5 h-5" />
@@ -92,24 +121,24 @@ export default function ProductDetailClient({ id }: { id: string }) {
 
             <button
               onClick={() => toggleWishlist(product.id)}
-              className="p-1.5 text-gray-700 hover:text-red-500 cursor-pointer"
+              className="p-1.5 text-[#353543] hover:text-[#ED3843] cursor-pointer"
               aria-label="Wishlist"
             >
               <Heart
                 className={`w-5 h-5 ${
-                  isWishlisted ? "fill-red-500 text-red-500" : ""
+                  isWishlisted ? "fill-[#ED3843] text-[#ED3843]" : ""
                 }`}
               />
             </button>
 
             <Link
               href="/cart"
-              className="p-1.5 text-gray-700 hover:text-[#540945] relative"
+              className="p-1.5 text-[#353543] hover:text-[#9F2089] relative"
               aria-label="Cart"
             >
               <ShoppingCart className="w-5 h-5" />
               {cartCount > 0 && (
-                <span className="absolute top-0 right-0 bg-[#540945] text-white text-[9px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
+                <span className="absolute top-0 right-0 bg-[#9F2089] text-white text-[9px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
@@ -119,32 +148,32 @@ export default function ProductDetailClient({ id }: { id: string }) {
       </header>
 
       {/* Desktop-only Breadcrumb */}
-      <div className="hidden md:flex max-w-7xl mx-auto px-6 lg:px-8 py-3 text-xs text-gray-500 items-center gap-1.5 w-full">
-        <Link href="/" className="hover:text-[#540945]">Home</Link>
+      <div className="hidden md:flex max-w-7xl mx-auto px-6 lg:px-8 py-3 text-xs text-[#616173] items-center gap-1.5 w-full">
+        <Link href="/" className="hover:text-[#9F2089]">Home</Link>
         <ChevronRight className="w-3 h-3" />
-        <Link href={`/?category=${encodeURIComponent(product.category)}`} className="hover:text-[#540945]">
+        <Link href={`/?category=${encodeURIComponent(product.category)}`} className="hover:text-[#9F2089]">
           {product.category}
         </Link>
         <ChevronRight className="w-3 h-3" />
-        <span className="text-gray-900 font-medium truncate max-w-xs">{product.name}</span>
+        <span className="text-[#353543] font-medium truncate max-w-xs">{product.name}</span>
       </div>
 
       {/* Main Product Layout */}
       <main className="max-w-7xl mx-auto sm:px-6 lg:px-8 sm:py-4 flex-1 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 sm:gap-8">
           {/* Left Column: Image Gallery */}
-          <div className="lg:col-span-5 bg-white sm:bg-transparent flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 items-start">
+          <div className="lg:col-span-5 bg-white sm:bg-transparent flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-4 items-start">
             {/* Thumbnails */}
             {product.images.length > 1 && (
-              <div className="flex sm:flex-col gap-2 overflow-x-auto sm:overflow-visible px-3 pb-3 sm:p-0">
+              <div className="flex sm:flex-col gap-2 overflow-x-auto sm:overflow-visible px-3 py-2.5 sm:p-0 w-full sm:w-auto no-scrollbar">
                 {product.images.map((img, idx) => (
                   <button
                     key={idx}
                     onClick={() => setSelectedImg(img)}
-                    className={`w-14 h-16 sm:w-16 sm:h-20 rounded-md overflow-hidden border-2 transition flex-shrink-0 cursor-pointer ${
+                    className={`w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden border-2 transition flex-shrink-0 cursor-pointer ${
                       selectedImg === img
-                        ? "border-[#540945] shadow-xs"
-                        : "border-gray-200 opacity-75 hover:opacity-100"
+                        ? "border-[#9F2089] shadow-xs"
+                        : "border-[#EAEAF2] opacity-80 hover:opacity-100"
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -155,21 +184,26 @@ export default function ProductDetailClient({ id }: { id: string }) {
             )}
 
             {/* Main Active Image Display */}
-            <div className="flex-1 bg-white sm:rounded-xl sm:border border-gray-200 overflow-hidden relative aspect-[4/5] w-full">
+            <div className="flex-1 bg-white sm:rounded-xl sm:border border-[#EAEAF2] overflow-hidden relative aspect-square w-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={selectedImg}
                 alt={product.name}
                 className="w-full h-full object-cover object-center"
               />
+              {product.discount >= 50 && (
+                <div className="absolute top-3 left-3 bg-[#570B47] text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-xs meesho-blinker">
+                  Best Seller
+                </div>
+              )}
               <button
                 onClick={() => toggleWishlist(product.id)}
-                className="absolute top-3 right-3 p-2 rounded-full bg-white/90 shadow hover:scale-110 transition cursor-pointer"
+                className="absolute top-3 right-3 p-2 rounded-full bg-white/95 shadow hover:scale-110 transition cursor-pointer"
                 aria-label="Toggle wishlist"
               >
                 <Heart
-                  className={`w-5 h-5 ${
-                    isWishlisted ? "fill-red-500 text-red-500" : "text-gray-500"
+                  className={`w-4 h-4 ${
+                    isWishlisted ? "fill-[#ED3843] text-[#ED3843]" : "text-[#616173]"
                   }`}
                 />
               </button>
@@ -177,56 +211,93 @@ export default function ProductDetailClient({ id }: { id: string }) {
           </div>
 
           {/* Right Column: Product Info */}
-          <div className="lg:col-span-7 space-y-2.5 sm:space-y-4">
-            {/* Box 1: Title, Pricing, Rating */}
-            <div className="bg-white p-4 sm:p-5 sm:rounded-xl sm:border border-gray-200">
+          <div className="lg:col-span-7 flex flex-col sm:space-y-3">
+            {/* Box 1: Title, Pricing, Rating & Trusted Badge */}
+            <div className="bg-white px-4 py-3.5 sm:p-5 sm:rounded-xl sm:border border-[#EAEAF2]">
               <div className="flex items-start justify-between gap-3">
-                <h1 className="text-sm sm:text-lg font-medium sm:font-bold text-gray-800 sm:text-gray-900 leading-snug">
+                <h1 className="text-[15px] sm:text-lg font-medium sm:font-bold text-[#616173] sm:text-[#353543] leading-snug">
                   {product.name}
                 </h1>
-                <button className="text-gray-500 hover:text-gray-800 p-1 flex flex-col items-center gap-0.5 text-[10px]">
-                  <Share2 className="w-4 h-4" />
-                  <span className="sm:hidden">Share</span>
-                </button>
+                <div className="flex items-center gap-3 flex-shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleWishlist(product.id)}
+                    className="sm:hidden text-[#616173] flex flex-col items-center gap-0.5 text-[10px] cursor-pointer"
+                  >
+                    <Heart
+                      className={`w-4 h-4 ${
+                        isWishlisted ? "fill-[#ED3843] text-[#ED3843]" : ""
+                      }`}
+                    />
+                    <span>Wishlist</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="text-[#616173] hover:text-[#353543] flex flex-col items-center gap-0.5 text-[10px] cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4" />
+                    <span>Share</span>
+                  </button>
+                </div>
               </div>
 
               {/* Price Row */}
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-extrabold text-gray-900">
+              <div className="mt-2 flex items-baseline gap-2 flex-wrap">
+                <span className="text-2xl sm:text-3xl font-extrabold text-[#353543]">
                   ₹{product.price}
                 </span>
-                <span className="text-xs sm:text-sm text-gray-400 line-through">
+                <span className="text-xs sm:text-sm text-[#8B8BA3] line-through">
                   ₹{product.mrp}
                 </span>
-                <span className="text-xs sm:text-sm font-bold text-emerald-600">
-                  {product.discount}% off
+                <span className="text-xs sm:text-sm font-bold text-[#038D63]">
+                  {product.discount}% Off
                 </span>
               </div>
 
-              {/* Free Delivery & Meesho Green Rating badge */}
-              <div className="mt-2.5 flex items-center gap-2.5 flex-wrap">
-                <div className="inline-flex items-center gap-1 bg-emerald-700 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">
+              {/* Special Offer Strip & Timer */}
+              <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
+                {product.mrp > product.price && (
+                  <span className="inline-flex items-center gap-1 bg-[#E8F8F2] text-[#038D63] text-[11px] font-bold px-2.5 py-0.5 rounded-md">
+                    Special Offer: Save ₹{product.mrp - product.price}
+                  </span>
+                )}
+                <OfferTimer compact initialSeconds={5420} />
+              </div>
+
+              {/* Free Delivery, Meesho Green Rating & mTrusted Badge */}
+              <div className="mt-3 flex items-center gap-2.5 flex-wrap">
+                <div className="inline-flex items-center gap-1 bg-[#038D63] text-white text-[11px] font-bold px-2 py-0.5 rounded-full">
                   <span>{product.rating}</span>
                   <Star className="w-2.5 h-2.5 fill-current" />
                 </div>
-                <span className="text-xs text-gray-500">
-                  {product.ratingCount.toLocaleString()} Ratings,{" "}
-                  {product.reviewCount.toLocaleString()} Reviews
+                <span className="text-xs text-[#616173]">
+                  ({product.ratingCount.toLocaleString()} ratings &amp;{" "}
+                  {product.reviewCount.toLocaleString()} reviews)
+                </span>
+                <span className="inline-flex items-center gap-1 bg-[#FFE7FB] text-[#60014A] text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  <ShieldCheck className="w-3 h-3 text-[#60014A]" />
+                  <span>mTrusted</span>
                 </span>
               </div>
 
-              <div className="mt-2.5">
-                <span className="inline-block bg-gray-100 text-gray-700 text-[11px] font-medium px-2.5 py-0.5 rounded-full">
+              <div className="mt-2.5 flex items-center gap-2">
+                <span className="inline-block bg-[#F4F4F8] text-[#353543] text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
                   Free Delivery
+                </span>
+                <span className="text-[11px] text-[#038D63] font-semibold">
+                  COD &amp; Instant UPI Available
                 </span>
               </div>
             </div>
 
+            <div className="sm:hidden h-2 bg-[#F0F0F5] w-full" />
+
             {/* Box 2: Size Selection */}
-            <div className="bg-white p-4 sm:p-5 sm:rounded-xl sm:border border-gray-200">
+            <div className="bg-white p-4 sm:p-5 sm:rounded-xl sm:border border-[#EAEAF2]">
               <div className="flex items-center justify-between mb-2.5">
-                <span className="text-sm font-bold text-gray-900">Select Size</span>
-                <span className="text-xs text-[#540945] font-semibold">Size Chart</span>
+                <span className="text-sm font-bold text-[#353543]">Select Size</span>
+                <span className="text-xs text-[#9F2089] font-semibold">Size Chart</span>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -236,8 +307,8 @@ export default function ProductDetailClient({ id }: { id: string }) {
                     onClick={() => setSelectedSize(sz)}
                     className={`px-4 py-1.5 text-xs font-bold rounded-full border transition cursor-pointer ${
                       selectedSize === sz
-                        ? "border-[#540945] bg-[#FDF4FA] text-[#540945]"
-                        : "border-gray-300 bg-white text-gray-700 hover:border-gray-400"
+                        ? "border-[#9F2089] bg-[#FDF4FA] text-[#9F2089]"
+                        : "border-[#D5D5E0] bg-white text-[#353543] hover:border-[#9F2089]/60"
                     }`}
                   >
                     {sz}
@@ -246,69 +317,117 @@ export default function ProductDetailClient({ id }: { id: string }) {
               </div>
             </div>
 
+            <div className="sm:hidden h-2 bg-[#F0F0F5] w-full" />
+
             {/* Box 3: Pincode & Delivery Estimate */}
-            <div className="bg-white p-4 sm:p-5 sm:rounded-xl sm:border border-gray-200">
-              <span className="text-sm font-bold text-gray-900 flex items-center gap-1.5 mb-2">
-                <Truck className="w-4 h-4 text-[#540945]" />
+            <div className="bg-white p-4 sm:p-5 sm:rounded-xl sm:border border-[#EAEAF2]">
+              <span className="text-sm font-bold text-[#353543] flex items-center gap-1.5 mb-2">
+                <Truck className="w-4 h-4 text-[#9F2089]" />
                 Check Delivery Date
               </span>
               <form onSubmit={handleCheckPincode} className="flex gap-2 max-w-sm">
                 <div className="relative flex-1">
-                  <MapPin className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-2.5" />
+                  <MapPin className="w-3.5 h-3.5 text-[#8B8BA3] absolute left-3 top-2.5" />
                   <input
                     type="text"
                     maxLength={6}
                     placeholder="Enter Delivery Pincode"
                     value={pincode}
                     onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
-                    className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-[#540945]"
+                    className="w-full pl-8 pr-3 py-1.5 border border-[#D5D5E0] rounded-lg text-xs text-[#353543] focus:outline-none focus:border-[#9F2089]"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="text-[#540945] font-bold text-xs px-3 py-1.5 rounded-lg border border-[#540945] hover:bg-pink-50 transition cursor-pointer"
+                  className="text-[#9F2089] font-bold text-xs px-3.5 py-1.5 rounded-lg border border-[#9F2089] hover:bg-[#FDF4FA] transition cursor-pointer"
                 >
                   CHECK
                 </button>
               </form>
               {pincodeStatus && (
-                <p className="text-xs text-emerald-700 font-medium mt-2 flex items-center gap-1">
+                <p className="text-xs text-[#038D63] font-medium mt-2 flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" />
                   {pincodeStatus}
                 </p>
               )}
             </div>
 
+            <div className="sm:hidden h-2 bg-[#F0F0F5] w-full" />
+
             {/* Box 4: Product Details */}
-            <div className="bg-white p-4 sm:p-5 sm:rounded-xl sm:border border-gray-200">
-              <h3 className="text-sm font-bold text-gray-900 mb-2">Product Details</h3>
-              <p className="text-xs text-gray-600 leading-relaxed mb-3">
+            <div className="bg-white p-4 sm:p-5 sm:rounded-xl sm:border border-[#EAEAF2]">
+              <h3 className="text-sm font-bold text-[#353543] mb-2">Product Details</h3>
+              <p className="text-xs text-[#616173] leading-relaxed mb-3">
                 {product.description}
               </p>
-              <div className="grid grid-cols-2 gap-y-1.5 text-xs border-t border-gray-100 pt-2.5">
-                <span className="text-gray-400">Fabric :</span>
-                <span className="text-gray-800 font-medium">{product.fabric}</span>
-                <span className="text-gray-400">Pattern :</span>
-                <span className="text-gray-800 font-medium">{product.pattern}</span>
-                <span className="text-gray-400">Color :</span>
-                <span className="text-gray-800 font-medium">{product.color}</span>
-                <span className="text-gray-400">Dispatch :</span>
-                <span className="text-gray-800 font-medium">Within 24 Hours</span>
+              <div className="grid grid-cols-2 gap-y-1.5 text-xs border-t border-[#EAEAF2] pt-2.5">
+                <span className="text-[#8B8BA3]">Fabric :</span>
+                <span className="text-[#353543] font-medium">{product.fabric}</span>
+                <span className="text-[#8B8BA3]">Pattern :</span>
+                <span className="text-[#353543] font-medium">{product.pattern}</span>
+                <span className="text-[#8B8BA3]">Color :</span>
+                <span className="text-[#353543] font-medium">{product.color}</span>
+                <span className="text-[#8B8BA3]">Dispatch :</span>
+                <span className="text-[#353543] font-medium">Within 24 Hours</span>
+              </div>
+            </div>
+
+            <div className="sm:hidden h-2 bg-[#F0F0F5] w-full" />
+
+            {/* Box 5: Product Ratings & Reviews */}
+            <div className="bg-white p-4 sm:p-5 sm:rounded-xl sm:border border-[#EAEAF2]">
+              <h3 className="text-sm font-bold text-[#353543] mb-3">
+                Product Ratings &amp; Reviews
+              </h3>
+              <div className="flex items-center gap-5">
+                <div className="text-center min-w-[76px]">
+                  <div className="flex items-center justify-center gap-1 text-2xl font-extrabold text-[#038D63]">
+                    <span>{product.rating}</span>
+                    <Star className="w-5 h-5 fill-current" />
+                  </div>
+                  <p className="text-[11px] text-[#616173] mt-1">
+                    {product.ratingCount.toLocaleString()} Ratings
+                  </p>
+                  <p className="text-[11px] text-[#8B8BA3]">
+                    {product.reviewCount.toLocaleString()} Reviews
+                  </p>
+                </div>
+
+                <div className="flex-1 space-y-1.5 text-[11px]">
+                  {[
+                    { label: "Excellent", pct: 64, color: "bg-[#038D63]" },
+                    { label: "Very Good", pct: 20, color: "bg-[#22A87C]" },
+                    { label: "Good", pct: 9, color: "bg-[#F5A623]" },
+                    { label: "Average", pct: 4, color: "bg-[#EC803D]" },
+                    { label: "Poor", pct: 3, color: "bg-[#ED3843]" },
+                  ].map((row) => (
+                    <div key={row.label} className="flex items-center gap-2">
+                      <span className="w-16 text-[#616173] truncate">{row.label}</span>
+                      <div className="flex-1 h-1.5 bg-[#EAEAF2] rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${row.color}`}
+                          style={{ width: `${row.pct}%` }}
+                        />
+                      </div>
+                      <span className="w-7 text-right text-[#8B8BA3]">{row.pct}%</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
             {/* Desktop CTA Buttons (Inline on Desktop, Fixed on Mobile) */}
-            <div className="hidden sm:flex bg-white p-4 rounded-xl border border-gray-200 gap-3">
+            <div className="hidden sm:flex bg-white p-4 rounded-xl border border-[#EAEAF2] gap-3">
               <button
                 onClick={handleAddToCart}
-                className="flex-1 border-2 border-[#540945] text-[#540945] hover:bg-[#FDF4FA] font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 border border-[#9F2089] text-[#9F2089] hover:bg-[#FDF4FA] font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ShoppingCart className="w-4 h-4" />
                 <span>Add to Cart</span>
               </button>
               <button
                 onClick={handleBuyNow}
-                className="flex-1 bg-[#540945] hover:bg-[#3D0632] text-white font-bold py-3 rounded-lg text-sm transition shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 bg-[#9F2089] hover:bg-[#570D48] text-white font-bold py-3 rounded-lg text-sm transition shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <ChevronsRight className="w-4 h-4" />
                 <span>Buy Now</span>
@@ -317,13 +436,15 @@ export default function ProductDetailClient({ id }: { id: string }) {
           </div>
         </div>
 
-        {/* "Products For You" Section (Other Winter Products) */}
-        <section className="mt-3 sm:mt-8 bg-white sm:bg-transparent p-3 sm:p-0">
-          <div className="pb-2.5 mb-2.5 border-b border-gray-100 flex items-center justify-between">
-            <h2 className="text-sm sm:text-base font-bold text-gray-900">
+        <div className="sm:hidden h-2 bg-[#F0F0F5] w-full mt-2" />
+
+        {/* "Products For You" Section */}
+        <section className="sm:mt-8 bg-white sm:bg-transparent p-3 sm:p-0">
+          <div className="pb-2.5 mb-2.5 border-b border-[#EAEAF2] flex items-center justify-between">
+            <h2 className="text-sm sm:text-base font-bold text-[#353543]">
               Products For You
             </h2>
-            <Link href="/" className="text-xs font-bold text-[#540945]">
+            <Link href="/" className="text-xs font-bold text-[#9F2089]">
               View All
             </Link>
           </div>
@@ -337,30 +458,30 @@ export default function ProductDetailClient({ id }: { id: string }) {
 
         {/* Added to cart toast notification */}
         {addedAlert && (
-          <div className="fixed top-14 right-4 left-4 sm:left-auto bg-gray-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs flex items-center justify-between gap-2 z-50 animate-in fade-in">
+          <div className="fixed top-14 right-4 left-4 sm:left-auto bg-[#353543] text-white px-4 py-3 rounded-xl shadow-xl text-xs flex items-center justify-between gap-2 z-50">
             <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-400" />
+              <Check className="w-4 h-4 text-[#91E5BD]" />
               <span>Added to Cart!</span>
             </div>
-            <Link href="/cart" className="underline font-bold text-[#FFA800]">
+            <Link href="/cart" className="underline font-bold text-[#FFC200]">
               View Cart
             </Link>
           </div>
         )}
       </main>
 
-      {/* Mobile Fixed Bottom CTA Bar (Exact Meesho App Style) */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 bg-white px-3 py-2.5 border-t border-gray-200 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] flex gap-2.5 z-40">
+      {/* Mobile Fixed Bottom CTA Bar (Exact Reference Meesho App Style) */}
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 bg-white px-3 py-2.5 border-t border-[#EAEAF2] shadow-[0_-4px_12px_rgba(0,0,0,0.08)] flex gap-2.5 z-40">
         <button
           onClick={handleAddToCart}
-          className="flex-1 border border-[#540945] text-[#540945] bg-white active:bg-pink-50 font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+          className="flex-1 border border-[#9F2089] text-[#9F2089] bg-white active:bg-[#FDF4FA] font-bold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <ShoppingCart className="w-4 h-4" />
           <span>Add to Cart</span>
         </button>
         <button
           onClick={handleBuyNow}
-          className="flex-1 bg-[#540945] active:bg-[#3D0632] text-white font-bold py-2.5 rounded-lg text-xs transition shadow-sm flex items-center justify-center gap-1 cursor-pointer"
+          className="flex-1 bg-[#9F2089] active:bg-[#570D48] text-white font-bold py-2.5 rounded-lg text-xs transition shadow-sm flex items-center justify-center gap-1 cursor-pointer"
         >
           <ChevronsRight className="w-4 h-4" />
           <span>Buy Now</span>

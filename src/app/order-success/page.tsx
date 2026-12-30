@@ -75,16 +75,16 @@ function OrderSuccessInner() {
   }, [order]);
 
   const TopBar = (
-    <header className="sticky top-0 z-40 bg-white border-b border-gray-200 px-3 sm:px-6 py-3">
+    <header className="sticky top-0 z-40 bg-white border-b border-[#EAEAF2] px-3 sm:px-6 py-3">
       <div className="max-w-3xl mx-auto flex items-center gap-3">
         <button
           onClick={() => router.push("/orders")}
-          className="p-1 text-gray-700 hover:text-[#540945] cursor-pointer"
+          className="p-1 text-[#353543] hover:text-[#9F2089] cursor-pointer"
           aria-label="Go to orders"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-sm sm:text-base font-bold text-gray-900 uppercase">
+        <h1 className="text-sm sm:text-base font-bold text-[#353543] uppercase">
           ORDER DETAILS
         </h1>
       </div>
@@ -96,16 +96,16 @@ function OrderSuccessInner() {
       <div className="min-h-screen flex flex-col bg-[#F5F5F7] pb-20 md:pb-0">
         {TopBar}
         <main className="max-w-md mx-auto px-4 py-16 flex-1 text-center flex flex-col items-center justify-center">
-          <div className="w-16 h-16 bg-amber-50 text-[#540945] rounded-full flex items-center justify-center mb-4">
+          <div className="w-16 h-16 bg-[#FDF4FA] text-[#9F2089] rounded-full flex items-center justify-center mb-4">
             <Package className="w-8 h-8" />
           </div>
-          <h2 className="text-lg font-bold text-gray-900">No Orders Yet</h2>
-          <p className="text-xs text-gray-500 mt-1">
+          <h2 className="text-lg font-bold text-[#353543]">No Orders Yet</h2>
+          <p className="text-xs text-[#616173] mt-1">
             You haven&apos;t placed any orders yet. Start shopping on Meesho!
           </p>
           <Link
             href="/"
-            className="mt-5 bg-[#540945] hover:bg-[#3D0632] text-white font-bold px-6 py-2.5 rounded-lg text-xs transition"
+            className="mt-5 bg-[#9F2089] hover:bg-[#570D48] text-white font-bold px-6 py-2.5 rounded-lg text-xs transition"
           >
             Start Shopping
           </Link>
@@ -122,15 +122,15 @@ function OrderSuccessInner() {
 
       <main className="max-w-3xl mx-auto px-3 sm:px-6 py-4 sm:py-8 flex-1 w-full">
         {/* Success Card */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-8 text-center shadow-2xs">
-          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-3 text-emerald-600">
+        <div className="bg-white rounded-2xl border border-[#EAEAF2] p-5 sm:p-8 text-center shadow-2xs">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-[#E8F8F2] rounded-full flex items-center justify-center mx-auto mb-3 text-[#038D63]">
             <CheckCircle2 className="w-9 h-9 sm:w-10 sm:h-10" />
           </div>
 
-          <h2 className="text-lg sm:text-2xl font-bold text-gray-900">
+          <h2 className="text-lg sm:text-2xl font-bold text-[#353543]">
             Order Placed Successfully!
           </h2>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-[#616173] mt-1">
             Thank you for shopping on Meesho. Free delivery is on the way!
           </p>
 
@@ -189,16 +189,16 @@ function OrderSuccessInner() {
 
           {/* Delivery Address Summary */}
           {order?.address && (
-            <div className="mt-5 pt-5 border-t border-gray-100 text-left">
-              <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#540945]" />
+            <div className="mt-5 pt-5 border-t border-[#EAEAF2] text-left">
+              <h3 className="text-xs font-bold text-[#353543] uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#9F2089]" />
                 Shipping To
               </h3>
-              <div className="bg-gray-50 p-3.5 rounded-xl text-xs text-gray-700">
-                <p className="font-bold text-gray-900">
+              <div className="bg-[#F8F8FB] p-3.5 rounded-xl text-xs text-[#616173]">
+                <p className="font-bold text-[#353543]">
                   {order.address.fullName} ({order.address.phone})
                 </p>
-                <p className="text-gray-600 mt-0.5">
+                <p className="text-[#616173] mt-0.5">
                   {order.address.houseNumber}, {order.address.roadName}, {order.address.city} -{" "}
                   {order.address.pincode}
                 </p>
@@ -208,32 +208,32 @@ function OrderSuccessInner() {
 
           {/* Items Summary */}
           {order?.items && order.items.length > 0 && (
-            <div className="mt-5 pt-5 border-t border-gray-100 text-left">
-              <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                <Package className="w-3.5 h-3.5 text-[#540945]" />
+            <div className="mt-5 pt-5 border-t border-[#EAEAF2] text-left">
+              <h3 className="text-xs font-bold text-[#353543] uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                <Package className="w-3.5 h-3.5 text-[#9F2089]" />
                 Ordered Items ({order.items.length})
               </h3>
               <div className="space-y-2">
                 {order.items.map((item, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2.5 text-xs bg-white p-2 rounded-lg border border-gray-100"
+                    className="flex items-center gap-2.5 text-xs bg-white p-2 rounded-lg border border-[#EAEAF2]"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.product.images[0]}
                       alt=""
-                      className="w-10 h-12 rounded object-cover"
+                      className="w-10 h-10 rounded object-cover"
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">
+                      <p className="font-semibold text-[#353543] truncate">
                         {item.product.name}
                       </p>
-                      <p className="text-gray-400 text-[10px]">
+                      <p className="text-[#8B8BA3] text-[10px]">
                         Size: {item.selectedSize} | Qty: {item.quantity}
                       </p>
                     </div>
-                    <span className="font-bold text-gray-900">
+                    <span className="font-bold text-[#353543]">
                       ₹{item.product.price * item.quantity}
                     </span>
                   </div>
@@ -246,7 +246,7 @@ function OrderSuccessInner() {
           <div className="mt-6">
             <Link
               href="/"
-              className="w-full bg-[#540945] hover:bg-[#3D0632] text-white font-bold py-3 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2"
+              className="w-full bg-[#9F2089] hover:bg-[#570D48] text-white font-bold py-3 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2"
             >
               <span>Continue Shopping</span>
               <ArrowRight className="w-4 h-4" />
