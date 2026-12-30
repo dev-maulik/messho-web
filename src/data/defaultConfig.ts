@@ -16,6 +16,9 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   checkout: {
     enablePaytm: true,
     enableCod: true,
+    paytmMerchantUpiId: "meesho@paytm",
+    paytmMerchantName: "Meesho Store",
+    requireUtrOnUpi: false,
     defaultDeliveryFee: 0,
     freeDeliveryAbove: 0,
     defaultDeliveryDays: 3,

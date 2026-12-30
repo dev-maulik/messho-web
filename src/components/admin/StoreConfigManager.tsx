@@ -565,6 +565,65 @@ export default function StoreConfigManager({
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="col-span-2">
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Paytm Merchant UPI ID (for GPay, PhonePe, Paytm & All UPI)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. paytmqr281005050101...@paytm"
+                value={draft.checkout.paytmMerchantUpiId}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    checkout: {
+                      ...draft.checkout,
+                      paytmMerchantUpiId: e.target.value,
+                    },
+                  })
+                }
+                className="w-full px-3 py-2 border border-gray-200 rounded-lg font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                Merchant Display Name
+              </label>
+              <input
+                type="text"
+                placeholder="Meesho Store"
+                value={draft.checkout.paytmMerchantName}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    checkout: {
+                      ...draft.checkout,
+                      paytmMerchantName: e.target.value,
+                    },
+                  })
+                }
+                className="w-full px-3 py-2 border border-gray-200 rounded-lg"
+              />
+            </div>
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 font-semibold text-gray-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draft.checkout.requireUtrOnUpi}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      checkout: {
+                        ...draft.checkout,
+                        requireUtrOnUpi: e.target.checked,
+                      },
+                    })
+                  }
+                  className="accent-[#540945] w-4 h-4"
+                />
+                Require UTR No. on UPI
+              </label>
+            </div>
             <div>
               <label className="block text-[11px] font-semibold text-gray-700 mb-1">
                 Default Delivery Fee (₹)

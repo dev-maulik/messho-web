@@ -5,19 +5,20 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import PaytmModal from "@/components/PaytmModal";
+import PaytmUpiModal from "@/components/PaytmUpiModal";
+import { UPI_APP_OPTIONS, UpiAppId } from "@/lib/upi";
 import { useCart } from "@/context/CartContext";
 import { DeliveryAddress } from "@/types";
 import {
   Check,
   Plus,
-  Smartphone,
   ArrowLeft,
   MapPin,
   Edit2,
   Truck,
   ShieldCheck,
   Banknote,
+  QrCode,
 } from "lucide-react";
 
 declare global {
@@ -52,8 +53,8 @@ export default function CheckoutPage() {
   } = useCart();
 
   const [activeStep, setActiveStep] = useState<"address" | "payment" | "summary">("address");
-  const [selectedPaytmOption, setSelectedPaytmOption] = useState<"upi" | "wallet" | "card" | "cod">(
-    storeConfig.checkout.enablePaytm ? "upi" : "cod"
+  const [selectedPaytmOption, setSelectedPaytmOption] = useState<UpiAppId | "cod">(
+    storeConfig.checkout.enablePaytm ? "gpay" : "cod"
   );
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [isPaytmModalOpen, setIsPaytmModalOpen] = useState(false);
@@ -220,7 +221,7 @@ export default function CheckoutPage() {
         } catch {}
       }
 
-      if (data.sandboxMode) {
+      if (data.sandboxMode || Boolean(storeConfig.checkout.paytmMerchantUpiId?.trim())) {
         setSandboxOrderId(data.orderId);
         setIsPaytmModalOpen(true);
       } else {
@@ -239,7 +240,7 @@ export default function CheckoutPage() {
     }
   };
 
-  const handlePaytmSandboxSuccess = async (txnId: string) => {
+  const handlePaytmUpiConfirm = async ({ txnId }: { app: UpiAppId; txnId: string }) => {
     setIsPaytmModalOpen(false);
     if (sandboxOrderId && selectedAddress) {
       try {
@@ -292,14 +293,13 @@ export default function CheckoutPage() {
   const isPaymentDone = activeStep === "summary";
   const isAddressDone = activeStep === "payment" || activeStep === "summary";
 
+  const selectedUpiAppObj = UPI_APP_OPTIONS.find((a) => a.id === selectedPaytmOption);
   const paytmMethodLabel =
     selectedPaytmOption === "cod"
       ? "Cash on Delivery (COD)"
-      : selectedPaytmOption === "upi"
-      ? "Paytm UPI / QR Code"
-      : selectedPaytmOption === "wallet"
-      ? "Paytm Wallet"
-      : "Debit / Credit Card via Paytm";
+      : selectedUpiAppObj
+      ? `${selectedUpiAppObj.name} (Paytm Merchant UPI)`
+      : "Paytm Merchant UPI";
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F5F7] pb-24">
@@ -576,7 +576,7 @@ export default function CheckoutPage() {
         {/* ==================== STEP 3: PAYMENT METHOD ONLY ==================== */}
         {activeStep === "payment" && (
           <div className="max-w-2xl mx-auto space-y-3">
-            {/* Paytm Header Banner */}
+            {/* Paytm Merchant UPI Options (Google Pay, PhonePe, Paytm, All UPI) */}
             {storeConfig.checkout.enablePaytm && (
               <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
                 <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
@@ -584,36 +584,25 @@ export default function CheckoutPage() {
                     <span className="font-black text-[#002E6E] text-base">
                       pay<span className="text-[#00B9F5]">tm</span>
                     </span>
-                    <span className="text-xs font-bold text-gray-800">
-                      Online Payment Options
-                    </span>
+                    <div>
+                      <span className="text-xs font-bold text-gray-800 block">
+                        Pay via Paytm Merchant UPI
+                      </span>
+                      <span className="text-[10px] text-gray-500 font-mono">
+                        {storeConfig.checkout.paytmMerchantUpiId || "meesho@paytm"}
+                      </span>
+                    </div>
                   </div>
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
                 </div>
 
                 <div className="space-y-2.5">
-                  {[
-                    {
-                      id: "upi",
-                      title: "UPI (Paytm / GPay / PhonePe / QR)",
-                      sub: "Instant payment via UPI ID or QR Code",
-                    },
-                    {
-                      id: "wallet",
-                      title: "Paytm Wallet",
-                      sub: "Pay directly from your Paytm Wallet",
-                    },
-                    {
-                      id: "card",
-                      title: "Debit / Credit Card & NetBanking",
-                      sub: "Visa, Mastercard, RuPay & major Indian banks",
-                    },
-                  ].map((opt) => {
+                  {UPI_APP_OPTIONS.map((opt) => {
                     const isSelected = selectedPaytmOption === opt.id;
                     return (
                       <div
                         key={opt.id}
-                        onClick={() => setSelectedPaytmOption(opt.id as typeof selectedPaytmOption)}
+                        onClick={() => setSelectedPaytmOption(opt.id)}
                         className={`p-3.5 rounded-xl border-2 transition cursor-pointer flex items-center justify-between ${
                           isSelected
                             ? "border-[#540945] bg-[#FDF4FA]/40"
@@ -625,17 +614,25 @@ export default function CheckoutPage() {
                             type="radio"
                             name="paytm_option"
                             checked={isSelected}
-                            onChange={() =>
-                              setSelectedPaytmOption(opt.id as typeof selectedPaytmOption)
-                            }
+                            onChange={() => setSelectedPaytmOption(opt.id)}
                             className="accent-[#540945]"
                           />
                           <div>
-                            <p className="text-xs font-bold text-gray-900">{opt.title}</p>
-                            <p className="text-[11px] text-gray-500 mt-0.5">{opt.sub}</p>
+                            <p className="text-xs font-bold text-gray-900">{opt.name}</p>
+                            <p className="text-[11px] text-gray-500 mt-0.5">{opt.subtitle}</p>
                           </div>
                         </div>
-                        <Smartphone className="w-4 h-4 text-[#002E6E] flex-shrink-0" />
+                        <span
+                          style={{
+                            color: opt.accentColor,
+                            borderColor: `${opt.accentColor}33`,
+                            backgroundColor: `${opt.accentColor}0D`,
+                          }}
+                          className="text-[10px] font-black px-2.5 py-1 rounded-lg border flex-shrink-0 inline-flex items-center gap-1"
+                        >
+                          {opt.id === "all_upi" && <QrCode className="w-3 h-3" />}
+                          {opt.badgeText}
+                        </span>
                       </div>
                     );
                   })}
@@ -873,7 +870,9 @@ export default function CheckoutPage() {
                   ₹{totalPayable}
                 </span>
                 <span className="text-[10px] font-bold text-[#002E6E] uppercase">
-                  {selectedPaytmOption === "cod" ? "COD Selected" : "Paytm Selected"}
+                  {selectedPaytmOption === "cod"
+                    ? "COD Selected"
+                    : `${selectedUpiAppObj?.name || "UPI"} Selected`}
                 </span>
               </div>
               <button
@@ -891,7 +890,9 @@ export default function CheckoutPage() {
                   ₹{totalPayable}
                 </span>
                 <span className="text-[10px] font-bold text-[#002E6E] uppercase">
-                  {selectedPaytmOption === "cod" ? "Cash on Delivery" : "Paytm Payment"}
+                  {selectedPaytmOption === "cod"
+                    ? "Cash on Delivery"
+                    : `${selectedUpiAppObj?.name || "Paytm UPI"}`}
                 </span>
               </div>
               <button
@@ -913,13 +914,18 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      {/* Paytm Sandbox Modal */}
-      <PaytmModal
-        amount={totalPayable}
-        orderId={sandboxOrderId}
+      {/* Paytm Merchant UPI Payment Modal (Google Pay, PhonePe, Paytm, All UPI + QR) */}
+      <PaytmUpiModal
+        key={selectedPaytmOption === "cod" ? "all_upi" : selectedPaytmOption}
         isOpen={isPaytmModalOpen}
+        amount={totalPayable}
+        orderId={sandboxOrderId || "MSH-PENDING"}
+        merchantUpiId={storeConfig.checkout.paytmMerchantUpiId}
+        merchantName={storeConfig.checkout.paytmMerchantName}
+        initialApp={selectedPaytmOption === "cod" ? "all_upi" : selectedPaytmOption}
+        requireUtr={storeConfig.checkout.requireUtrOnUpi}
         onClose={() => setIsPaytmModalOpen(false)}
-        onSuccess={handlePaytmSandboxSuccess}
+        onConfirmPayment={handlePaytmUpiConfirm}
       />
 
       <Footer />

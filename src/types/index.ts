@@ -102,6 +102,9 @@ export interface SaleBannerConfig {
 export interface CheckoutConfig {
   enablePaytm: boolean;
   enableCod: boolean;
+  paytmMerchantUpiId: string;
+  paytmMerchantName: string;
+  requireUtrOnUpi: boolean;
   defaultDeliveryFee: number;
   freeDeliveryAbove: number;
   defaultDeliveryDays: number;
