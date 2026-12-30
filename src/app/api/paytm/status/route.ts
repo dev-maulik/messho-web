@@ -17,6 +17,7 @@ export async function GET(req: Request) {
     const supabase = getSupabaseAdmin();
     let paymentStatus: "PENDING" | "PAID" | "FAILED" | "COD" = "PENDING";
     let paytmTransactionId: string | undefined;
+    let failureReason: string | undefined;
     let order = null;
 
     if (supabase) {
@@ -53,6 +54,9 @@ export async function GET(req: Request) {
         });
         const result = await res.json();
         const txnStatus = result?.body?.resultInfo?.resultStatus;
+        const resultMsg = result?.body?.resultInfo?.resultMsg
+          ? String(result.body.resultInfo.resultMsg)
+          : undefined;
         const txnId = result?.body?.txnId ? String(result.body.txnId) : undefined;
 
         if (txnStatus === "TXN_SUCCESS") {
@@ -61,6 +65,7 @@ export async function GET(req: Request) {
         } else if (txnStatus === "TXN_FAILURE") {
           paymentStatus = "FAILED";
           paytmTransactionId = txnId || paytmTransactionId;
+          failureReason = resultMsg || "Payment was declined by bank or UPI app.";
         }
 
         if (supabase && (paymentStatus === "PAID" || paymentStatus === "FAILED")) {
@@ -87,6 +92,7 @@ export async function GET(req: Request) {
       orderId,
       paymentStatus,
       paytmTransactionId,
+      failureReason,
       order,
     });
   } catch (error) {

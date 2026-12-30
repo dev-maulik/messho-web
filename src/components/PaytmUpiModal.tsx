@@ -24,7 +24,7 @@ import {
 } from "@/lib/upi";
 
 const PROCESSING_TIMEOUT_SECONDS = 5 * 60; // 5 minutes
-const POLL_INTERVAL_MS = 3000;
+const POLL_INTERVAL_MS = 2000;
 
 interface PaytmUpiModalProps {
   isOpen: boolean;
@@ -151,7 +151,7 @@ export default function PaytmUpiModal({
         }, 1100);
       } else if (data.paymentStatus === "FAILED") {
         completedRef.current = true;
-        setFailReason("Payment was declined or cancelled.");
+        setFailReason(data.failureReason || "Payment was declined or cancelled.");
         setPhase("failed");
       }
     } catch {
@@ -159,7 +159,7 @@ export default function PaytmUpiModal({
     }
   }, [isOpen, requireUtr, orderId, activeApp.shortLabel, selectedApp, onConfirmPayment]);
 
-  // 5-minute reverse countdown + 3s auto-detect polling when requireUtr === false
+  // 5-minute reverse countdown + fast return-to-app + 2s polling + Android native UPI result listener
   useEffect(() => {
     if (!isOpen || requireUtr || phase !== "processing") return;
 
@@ -178,19 +178,63 @@ export default function PaytmUpiModal({
       void checkStatusOnce();
     }, POLL_INTERVAL_MS);
 
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
+    const handleReturnToApp = () => {
+      if (document.visibilityState === "hidden") return;
+      void checkStatusOnce();
+      setTimeout(() => {
         void checkStatusOnce();
+      }, 900);
+    };
+
+    const handleNativeUpiResult = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          status?: string;
+          txnId?: string;
+          reason?: string;
+        }>
+      )?.detail;
+      if (!detail || completedRef.current) return;
+
+      if (detail.status === "PAID") {
+        completedRef.current = true;
+        const appTag = activeApp.shortLabel.toUpperCase().replace(/\s+/g, "");
+        const txnId = detail.txnId || `${appTag}_NATIVE_${Date.now()}`;
+        setDetectedTxnId(txnId);
+        setPhase("success");
+        setTimeout(() => {
+          onConfirmPayment({ app: selectedApp, txnId });
+        }, 900);
+      } else if (detail.status === "FAILED") {
+        void markTimedOutOrFailed(
+          detail.reason || "Payment failed or cancelled in UPI app."
+        );
       }
     };
-    document.addEventListener("visibilitychange", handleVisibility);
+
+    document.addEventListener("visibilitychange", handleReturnToApp);
+    window.addEventListener("focus", handleReturnToApp);
+    window.addEventListener("pageshow", handleReturnToApp);
+    window.addEventListener("meesho:upi-result", handleNativeUpiResult);
 
     return () => {
       clearInterval(countdownInterval);
       clearInterval(pollInterval);
-      document.removeEventListener("visibilitychange", handleVisibility);
+      document.removeEventListener("visibilitychange", handleReturnToApp);
+      window.removeEventListener("focus", handleReturnToApp);
+      window.removeEventListener("pageshow", handleReturnToApp);
+      window.removeEventListener("meesho:upi-result", handleNativeUpiResult);
     };
-  }, [isOpen, requireUtr, phase, checkStatusOnce, markTimedOutOrFailed]);
+  }, [
+    isOpen,
+    requireUtr,
+    phase,
+    activeApp.shortLabel,
+    selectedApp,
+    onConfirmPayment,
+    checkStatusOnce,
+    markTimedOutOrFailed,
+  ]);
 
   if (!isOpen) return null;
 

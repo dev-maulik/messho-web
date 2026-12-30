@@ -77,6 +77,56 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val upiPaymentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val rawResponse = result.data?.getStringExtra("response").orEmpty()
+        var statusParam = ""
+        var txnId = ""
+        var responseCode = ""
+
+        if (rawResponse.isNotEmpty()) {
+            rawResponse.split("&").forEach { pair ->
+                val parts = pair.split("=", limit = 2)
+                if (parts.size == 2) {
+                    val key = parts[0].trim().lowercase()
+                    val value = Uri.decode(parts[1].trim())
+                    when (key) {
+                        "status" -> statusParam = value.uppercase()
+                        "txnid", "txnref" -> if (txnId.isEmpty()) txnId = value
+                        "responsecode" -> responseCode = value
+                    }
+                }
+            }
+        }
+
+        val payload = JSONObject()
+        if (statusParam == "SUCCESS") {
+            payload.put("status", "PAID")
+            if (txnId.isNotEmpty()) payload.put("txnId", txnId)
+        } else if (
+            statusParam == "FAILURE" ||
+            statusParam == "FAILED" ||
+            result.resultCode == Activity.RESULT_CANCELED ||
+            rawResponse.isEmpty()
+        ) {
+            payload.put("status", "FAILED")
+            val reason = when {
+                responseCode.isNotEmpty() -> "UPI payment failed ($responseCode). Please retry."
+                statusParam.isNotEmpty() -> "Payment failed or cancelled in UPI app."
+                else -> "Payment cancelled in UPI app."
+            }
+            payload.put("reason", reason)
+        } else {
+            return@registerForActivityResult
+        }
+
+        val js = "window.dispatchEvent(new CustomEvent('meesho:upi-result', { detail: $payload }));"
+        webView.post {
+            webView.evaluateJavascript(js, null)
+        }
+    }
+
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -621,7 +671,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun launchUpiUri(url: String, allowFallback: Boolean) {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            upiPaymentLauncher.launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (_: Exception) {
             if (!allowFallback) {
                 Toast.makeText(this, "No UPI app installed on this device.", Toast.LENGTH_SHORT).show()
@@ -631,7 +681,7 @@ class MainActivity : AppCompatActivity() {
             if (fallbackUpi != null) {
                 try {
                     Toast.makeText(this, "Selected UPI app not installed. Opening UPI chooser...", Toast.LENGTH_SHORT).show()
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUpi)))
+                    upiPaymentLauncher.launch(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUpi)))
                     return
                 } catch (_: Exception) {
                     // Fall through
