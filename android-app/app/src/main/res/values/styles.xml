@@ -5,8 +5,18 @@
         <item name="colorPrimaryVariant">@color/meesho_plum</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/meesho_orange</item>
-        <item name="android:statusBarColor">@color/meesho_plum</item>
+        <item name="android:statusBarColor">@color/white</item>
         <item name="android:navigationBarColor">@color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.MeeshoApp.Splash" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/meesho_plum</item>
+        <item name="colorSecondary">@color/meesho_orange</item>
+        <item name="android:statusBarColor">@color/meesho_plum</item>
+        <item name="android:navigationBarColor">@color/meesho_plum</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

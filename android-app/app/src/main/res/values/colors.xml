@@ -3,4 +3,6 @@
     <color name="meesho_plum">#540945</color>
     <color name="meesho_orange">#FFA800</color>
     <color name="white">#FFFFFF</color>
+    <color name="shimmer_base">#EDEDEF</color>
+    <color name="surface_muted">#FAFAFA</color>
 </resources>

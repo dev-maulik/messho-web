@@ -6,7 +6,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PaytmUpiModal from "@/components/PaytmUpiModal";
-import { UPI_APP_OPTIONS, UpiAppId } from "@/lib/upi";
+import { UPI_APP_OPTIONS, UpiAppId, buildUpiAppDeepLink } from "@/lib/upi";
 import { useCart } from "@/context/CartContext";
 import { DeliveryAddress } from "@/types";
 import {
@@ -52,10 +52,23 @@ export default function CheckoutPage() {
     recordCompletedOrder,
   } = useCart();
 
+  const isOnlineUpiEnabled =
+    storeConfig.checkout.enablePaytm ||
+    (!storeConfig.checkout.enableCod &&
+      Boolean(storeConfig.checkout.paytmMerchantUpiId?.trim()));
+  const isCodEnabled = storeConfig.checkout.enableCod;
+
   const [activeStep, setActiveStep] = useState<"address" | "payment" | "summary">("address");
   const [selectedPaytmOption, setSelectedPaytmOption] = useState<UpiAppId | "cod">(
-    storeConfig.checkout.enablePaytm ? "gpay" : "cod"
+    isOnlineUpiEnabled ? "gpay" : "cod"
   );
+
+  const effectivePaymentOption: UpiAppId | "cod" =
+    selectedPaytmOption === "cod" && !isCodEnabled
+      ? "gpay"
+      : selectedPaytmOption !== "cod" && !isOnlineUpiEnabled && isCodEnabled
+      ? "cod"
+      : selectedPaytmOption;
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [isPaytmModalOpen, setIsPaytmModalOpen] = useState(false);
   const [isInitiating, setIsInitiating] = useState(false);
@@ -180,7 +193,11 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (selectedPaytmOption === "cod") {
+    if (effectivePaymentOption === "cod") {
+      if (!isCodEnabled) {
+        alert("Cash on Delivery is currently disabled.");
+        return;
+      }
       setIsInitiating(true);
       try {
         const order = await createOrder("cod");
@@ -222,8 +239,23 @@ export default function CheckoutPage() {
       }
 
       if (data.sandboxMode || Boolean(storeConfig.checkout.paytmMerchantUpiId?.trim())) {
-        setSandboxOrderId(data.orderId);
+        const resolvedOrderId = data.orderId || "MSH-" + Date.now();
+        const resolvedAmount = Number(data.amount ?? totalPayable);
+        setSandboxOrderId(resolvedOrderId);
         setIsPaytmModalOpen(true);
+
+        // Immediately launch the chosen UPI app on mobile/WebView (GPay, PhonePe, Paytm)
+        if (effectivePaymentOption !== "all_upi") {
+          const deepLink = buildUpiAppDeepLink(effectivePaymentOption, {
+            upiId: storeConfig.checkout.paytmMerchantUpiId || "meesho@paytm",
+            merchantName: storeConfig.checkout.paytmMerchantName || "Meesho Store",
+            orderId: resolvedOrderId,
+            amount: resolvedAmount,
+          });
+          setTimeout(() => {
+            window.location.href = deepLink;
+          }, 80);
+        }
       } else {
         launchOfficialPaytmCheckout(
           data.host,
@@ -293,9 +325,9 @@ export default function CheckoutPage() {
   const isPaymentDone = activeStep === "summary";
   const isAddressDone = activeStep === "payment" || activeStep === "summary";
 
-  const selectedUpiAppObj = UPI_APP_OPTIONS.find((a) => a.id === selectedPaytmOption);
+  const selectedUpiAppObj = UPI_APP_OPTIONS.find((a) => a.id === effectivePaymentOption);
   const paytmMethodLabel =
-    selectedPaytmOption === "cod"
+    effectivePaymentOption === "cod"
       ? "Cash on Delivery (COD)"
       : selectedUpiAppObj
       ? `${selectedUpiAppObj.name} (Paytm Merchant UPI)`
@@ -577,7 +609,7 @@ export default function CheckoutPage() {
         {activeStep === "payment" && (
           <div className="max-w-2xl mx-auto space-y-3">
             {/* Paytm Merchant UPI Options (Google Pay, PhonePe, Paytm, All UPI) */}
-            {storeConfig.checkout.enablePaytm && (
+            {isOnlineUpiEnabled && (
               <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
                 <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                   <div className="flex items-center gap-2">
@@ -598,7 +630,7 @@ export default function CheckoutPage() {
 
                 <div className="space-y-2.5">
                   {UPI_APP_OPTIONS.map((opt) => {
-                    const isSelected = selectedPaytmOption === opt.id;
+                    const isSelected = effectivePaymentOption === opt.id;
                     return (
                       <div
                         key={opt.id}
@@ -640,11 +672,11 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {storeConfig.checkout.enableCod && (
+            {isCodEnabled && (
               <div
                 onClick={() => setSelectedPaytmOption("cod")}
                 className={`bg-white p-4 rounded-xl border-2 transition cursor-pointer flex items-center justify-between shadow-2xs ${
-                  selectedPaytmOption === "cod"
+                  effectivePaymentOption === "cod"
                     ? "border-[#540945] bg-[#FDF4FA]/40"
                     : "border-gray-200 hover:border-gray-300"
                 }`}
@@ -653,7 +685,7 @@ export default function CheckoutPage() {
                   <input
                     type="radio"
                     name="paytm_option"
-                    checked={selectedPaytmOption === "cod"}
+                    checked={effectivePaymentOption === "cod"}
                     onChange={() => setSelectedPaytmOption("cod")}
                     className="accent-[#540945]"
                   />
@@ -870,7 +902,7 @@ export default function CheckoutPage() {
                   ₹{totalPayable}
                 </span>
                 <span className="text-[10px] font-bold text-[#002E6E] uppercase">
-                  {selectedPaytmOption === "cod"
+                  {effectivePaymentOption === "cod"
                     ? "COD Selected"
                     : `${selectedUpiAppObj?.name || "UPI"} Selected`}
                 </span>
@@ -890,7 +922,7 @@ export default function CheckoutPage() {
                   ₹{totalPayable}
                 </span>
                 <span className="text-[10px] font-bold text-[#002E6E] uppercase">
-                  {selectedPaytmOption === "cod"
+                  {effectivePaymentOption === "cod"
                     ? "Cash on Delivery"
                     : `${selectedUpiAppObj?.name || "Paytm UPI"}`}
                 </span>
@@ -902,10 +934,10 @@ export default function CheckoutPage() {
                 className="bg-[#540945] hover:bg-[#3D0632] text-white font-bold px-8 py-3 rounded-lg text-sm transition shadow-sm cursor-pointer disabled:opacity-70"
               >
                 {isInitiating
-                  ? selectedPaytmOption === "cod"
+                  ? effectivePaymentOption === "cod"
                     ? "Placing Order..."
-                    : "Opening Paytm..."
-                  : selectedPaytmOption === "cod"
+                    : "Opening UPI App..."
+                  : effectivePaymentOption === "cod"
                   ? "Place Order"
                   : "Pay Now"}
               </button>
@@ -916,13 +948,13 @@ export default function CheckoutPage() {
 
       {/* Paytm Merchant UPI Payment Modal (Google Pay, PhonePe, Paytm, All UPI + QR) */}
       <PaytmUpiModal
-        key={selectedPaytmOption === "cod" ? "all_upi" : selectedPaytmOption}
+        key={effectivePaymentOption === "cod" ? "all_upi" : effectivePaymentOption}
         isOpen={isPaytmModalOpen}
         amount={totalPayable}
         orderId={sandboxOrderId || "MSH-PENDING"}
         merchantUpiId={storeConfig.checkout.paytmMerchantUpiId}
         merchantName={storeConfig.checkout.paytmMerchantName}
-        initialApp={selectedPaytmOption === "cod" ? "all_upi" : selectedPaytmOption}
+        initialApp={effectivePaymentOption === "cod" ? "all_upi" : effectivePaymentOption}
         requireUtr={storeConfig.checkout.requireUtrOnUpi}
         onClose={() => setIsPaytmModalOpen(false)}
         onConfirmPayment={handlePaytmUpiConfirm}

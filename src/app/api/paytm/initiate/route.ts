@@ -33,9 +33,9 @@ export async function POST(req: Request) {
     }
 
     const { config } = await getStoreConfigServer();
-    if (!config.checkout.enablePaytm) {
+    if (!config.checkout.enablePaytm && !config.checkout.paytmMerchantUpiId?.trim()) {
       return NextResponse.json(
-        { success: false, error: "Paytm checkout is disabled in store settings" },
+        { success: false, error: "Paytm UPI checkout is disabled in store settings" },
         { status: 400 }
       );
     }

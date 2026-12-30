@@ -9,6 +9,20 @@ import { useCart } from "@/context/CartContext";
 import { Order } from "@/types";
 import { CheckCircle2, Package, MapPin, ArrowRight, ArrowLeft } from "lucide-react";
 
+declare global {
+  interface Window {
+    AndroidApp?: {
+      goHome?: () => void;
+      showNotification?: (
+        title: string,
+        body: string,
+        openPath?: string,
+        imageUrl?: string
+      ) => void;
+    };
+  }
+}
+
 function OrderSuccessInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -41,6 +55,24 @@ function OrderSuccessInner() {
   }, [id]);
 
   const order = fetchedOrder || localOrder;
+
+  useEffect(() => {
+    if (!order) return;
+    try {
+      const notifiedKey = `meesho_notified_${order.id}`;
+      if (sessionStorage.getItem(notifiedKey)) return;
+      if (window.AndroidApp?.showNotification) {
+        sessionStorage.setItem(notifiedKey, "1");
+        const firstImage = order.items?.[0]?.product?.images?.[0] || "";
+        window.AndroidApp.showNotification(
+          `Order Confirmed: ${order.id}`,
+          `₹${order.totalAmount} • Expected delivery by ${order.estimatedDeliveryDate}`,
+          `/order-success?id=${encodeURIComponent(order.id)}`,
+          firstImage
+        );
+      }
+    } catch {}
+  }, [order]);
 
   const TopBar = (
     <header className="sticky top-0 z-40 bg-white border-b border-gray-200 px-3 sm:px-6 py-3">

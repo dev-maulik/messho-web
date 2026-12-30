@@ -546,7 +546,7 @@ export default function StoreConfigManager({
                 }
                 className="accent-[#540945] w-4 h-4"
               />
-              Enable Paytm Gateway
+              Enable Online UPI Payments (GPay, PhonePe, Paytm, All UPI)
             </label>
             <label className="flex items-center gap-2 font-semibold text-gray-800 cursor-pointer">
               <input
