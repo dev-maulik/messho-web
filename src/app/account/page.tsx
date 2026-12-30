@@ -383,7 +383,10 @@ export default function AccountPage() {
               <div>
                 <label className="text-xs text-[#353543] font-medium block mb-1">PIN Code</label>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="postal-code"
                   maxLength={6}
                   placeholder="6-digit PIN"
                   value={addressForm.pincode}

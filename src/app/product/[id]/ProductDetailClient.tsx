@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import OfferTimer from "@/components/OfferTimer";
-import CartDrawer from "@/components/CartDrawer";
 import { useCart } from "@/context/CartContext";
 import {
   Star,
@@ -25,7 +24,7 @@ import {
 
 export default function ProductDetailClient({ id }: { id: string }) {
   const router = useRouter();
-  const { products, addToCart, wishlist, toggleWishlist, cartCount, storeConfig } = useCart();
+  const { products, addToCart, openCartDrawer, wishlist, toggleWishlist, cartCount, storeConfig } = useCart();
 
   const product = products.find((p) => p.id === id) || products[0];
   const [selectedImgState, setSelectedImg] = useState<string | null>(null);
@@ -41,14 +40,8 @@ export default function ProductDetailClient({ id }: { id: string }) {
   const [pincode, setPincode] = useState("");
   const [pincodeStatus, setPincodeStatus] = useState<string | null>(null);
   const [addedAlert, setAddedAlert] = useState(false);
-  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
-  const [isBuying, setIsBuying] = useState(false);
 
   const isWishlisted = wishlist.includes(product.id);
-
-  useEffect(() => {
-    router.prefetch("/checkout");
-  }, [router]);
 
   // Other products for "Products For You" section
   const otherProducts = useMemo(() => {
@@ -57,14 +50,13 @@ export default function ProductDetailClient({ id }: { id: string }) {
 
   const handleAddToCart = () => {
     addToCart(product, selectedSize, 1);
-    setCartDrawerOpen(true);
+    openCartDrawer();
   };
 
   const handleBuyNow = () => {
-    if (isBuying) return;
-    setIsBuying(true);
+    if (!product.inStock) return;
     addToCart(product, selectedSize, 1);
-    router.push("/checkout");
+    openCartDrawer();
   };
 
   const handleCheckPincode = (e: React.FormEvent) => {
@@ -143,7 +135,7 @@ export default function ProductDetailClient({ id }: { id: string }) {
 
             <button
               type="button"
-              onClick={() => setCartDrawerOpen(true)}
+              onClick={openCartDrawer}
               className="p-1.5 text-[#353543] hover:text-[#9F2089] relative cursor-pointer"
               aria-label="Cart"
             >
@@ -317,7 +309,9 @@ export default function ProductDetailClient({ id }: { id: string }) {
                 <div className="relative flex-1">
                   <MapPin className="w-3.5 h-3.5 text-[#8B8BA3] absolute left-3 top-2.5" />
                   <input
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     maxLength={6}
                     placeholder="Enter Delivery Pincode"
                     value={pincode}
@@ -415,11 +409,11 @@ export default function ProductDetailClient({ id }: { id: string }) {
               </button>
               <button
                 onClick={handleBuyNow}
-                disabled={isBuying}
+                disabled={!product.inStock}
                 className="flex-1 bg-[#9F2089] hover:bg-[#570D48] text-white font-bold py-3 rounded-lg text-sm transition shadow-md flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-65"
               >
                 <ChevronsRight className="w-4 h-4" />
-                <span>{isBuying ? "Opening Checkout..." : "Buy Now"}</span>
+                <span>{!product.inStock ? "Out of Stock" : "Buy Now"}</span>
               </button>
             </div>
           </div>
@@ -470,15 +464,14 @@ export default function ProductDetailClient({ id }: { id: string }) {
         </button>
         <button
           onClick={handleBuyNow}
-          disabled={isBuying}
+          disabled={!product.inStock}
           className="flex-1 bg-[#9F2089] active:bg-[#570D48] text-white font-bold py-2.5 rounded-lg text-xs transition shadow-sm flex items-center justify-center gap-1 cursor-pointer disabled:opacity-65"
         >
           <ChevronsRight className="w-4 h-4" />
-          <span>{isBuying ? "Opening..." : "Buy Now"}</span>
+          <span>{!product.inStock ? "Out of Stock" : "Buy Now"}</span>
         </button>
       </div>
 
-      <CartDrawer isOpen={cartDrawerOpen} onClose={() => setCartDrawerOpen(false)} />
       <Footer />
     </div>
   );

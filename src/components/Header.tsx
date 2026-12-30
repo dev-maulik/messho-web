@@ -5,13 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, ShoppingCart, Heart, X, Menu } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import CartDrawer from "./CartDrawer";
 
 export default function Header() {
   const router = useRouter();
-  const { cartCount, wishlist, storeConfig } = useCart();
+  const { cartCount, wishlist, storeConfig, openCartDrawer } = useCart();
   const [searchTerm, setSearchTerm] = useState("");
-  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,7 +93,7 @@ export default function Header() {
 
           <button
             type="button"
-            onClick={() => setCartDrawerOpen(true)}
+            onClick={openCartDrawer}
             className="p-1.5 text-[#9F2089] relative transition cursor-pointer"
             title="Cart"
             aria-label="Cart"
@@ -144,7 +142,6 @@ export default function Header() {
         </form>
       </div>
     </header>
-    <CartDrawer isOpen={cartDrawerOpen} onClose={() => setCartDrawerOpen(false)} />
     </>
   );
 }

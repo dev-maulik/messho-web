@@ -55,6 +55,9 @@ interface CartContextType {
   subtotalPrice: number;
   totalDiscount: number;
   totalPayable: number;
+  isCartDrawerOpen: boolean;
+  openCartDrawer: () => void;
+  closeCartDrawer: () => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -68,6 +71,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [selectedAddress, setSelectedAddress] = useState<DeliveryAddress | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [activeCoupon, setActiveCoupon] = useState<string | null>(null);
+  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+
+  const openCartDrawer = useCallback(() => setIsCartDrawerOpen(true), []);
+  const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
 
   const refreshProducts = useCallback(async () => {
     try {
@@ -549,6 +556,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         subtotalPrice,
         totalDiscount,
         totalPayable,
+        isCartDrawerOpen,
+        openCartDrawer,
+        closeCartDrawer,
       }}
     >
       {children}

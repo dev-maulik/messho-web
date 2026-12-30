@@ -455,11 +455,6 @@ export default function CheckoutPage() {
                           {addr.houseNumber}, {addr.roadName}, {addr.city}, {addr.state} -{" "}
                           {addr.pincode}
                         </p>
-                        {addr.landmark && (
-                          <p className="text-[#8B8BA3] text-[11px] mt-0.5">
-                            Landmark: {addr.landmark}
-                          </p>
-                        )}
                         <p className="text-[#353543] font-semibold mt-1.5">+91 {addr.phone}</p>
                       </div>
                     </div>
@@ -537,7 +532,10 @@ export default function CheckoutPage() {
                       className="w-full px-3 py-2.5 border border-[#D5D5E0] rounded-lg text-xs text-[#353543] focus:outline-none focus:border-[#9F2089]"
                     />
                     <input
-                      type="text"
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="postal-code"
                       required
                       maxLength={6}
                       placeholder="6-Digit Pincode *"
@@ -564,13 +562,6 @@ export default function CheckoutPage() {
                       placeholder="State *"
                       value={formData.state}
                       onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                      className="w-full px-3 py-2.5 border border-[#D5D5E0] rounded-lg text-xs text-[#353543] focus:outline-none focus:border-[#9F2089]"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Nearby Famous Place / Landmark (Optional)"
-                      value={formData.landmark}
-                      onChange={(e) => setFormData({ ...formData, landmark: e.target.value })}
                       className="w-full px-3 py-2.5 border border-[#D5D5E0] rounded-lg text-xs text-[#353543] focus:outline-none focus:border-[#9F2089]"
                     />
                   </div>
@@ -617,8 +608,8 @@ export default function CheckoutPage() {
                         <span className="text-xs font-bold text-[#353543] block">
                           UPI ({enabledUpiOptions.map((o) => o.shortLabel).join(" / ")})
                         </span>
-                        <span className="text-[10px] text-[#616173] font-mono">
-                          {storeConfig.checkout.paytmMerchantUpiId || "meesho@paytm"}
+                        <span className="text-[10px] text-[#616173]">
+                          Verified Merchant UPI • Instant Pay
                         </span>
                       </div>
                     </div>

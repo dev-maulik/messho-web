@@ -5,8 +5,6 @@ import QRCode from "qrcode";
 import {
   X,
   ShieldCheck,
-  Copy,
-  Check,
   ExternalLink,
   CheckCircle2,
   QrCode,
@@ -60,7 +58,6 @@ export default function PaytmUpiModal({
   );
   const [selectedApp, setSelectedApp] = useState<UpiAppId>(initialApp);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [copied, setCopied] = useState(false);
   const [utrInput, setUtrInput] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -249,14 +246,6 @@ export default function PaytmUpiModal({
     2,
     "0"
   )}:${String(secondsLeft % 60).padStart(2, "0")}`;
-
-  const handleCopyUpi = async () => {
-    try {
-      await navigator.clipboard.writeText(effectiveUpiId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  };
 
   const handleConfirmManualUtr = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -584,35 +573,6 @@ export default function PaytmUpiModal({
               <p className="text-[11px] text-gray-500 mt-0.5">
                 Paying to <strong>{effectiveMerchantName}</strong>
               </p>
-
-              {/* Copyable Merchant UPI ID */}
-              <div className="mt-3 w-full flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2">
-                <div className="text-left min-w-0">
-                  <span className="text-[10px] text-gray-400 block uppercase font-bold">
-                    Paytm Merchant UPI ID
-                  </span>
-                  <span className="text-xs font-mono font-bold text-gray-900 truncate block">
-                    {effectiveUpiId}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopyUpi}
-                  className="px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700 inline-flex items-center gap-1 flex-shrink-0 cursor-pointer"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span className="text-emerald-700">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
-              </div>
 
               {/* 1-Tap Mobile UPI App Deep Link */}
               <div className="mt-3 w-full space-y-1.5">
