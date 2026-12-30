@@ -75,6 +75,8 @@ class MainActivity : AppCompatActivity() {
         removeNotifBanner()
         if (granted) {
             NotificationHelper.ensureChannel(this)
+            DealNotificationWorker.schedule(this)
+            DealNotificationWorker.enqueueOneTime(this, 5L)
             Toast.makeText(this, "Notifications enabled!", Toast.LENGTH_SHORT).show()
         }
     }
@@ -204,6 +206,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         NotificationHelper.ensureChannel(this)
+        DealNotificationWorker.schedule(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -521,12 +524,7 @@ class MainActivity : AppCompatActivity() {
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                if (newProgress in 1..99 && pageLoadedOnce) {
-                    progressBar.visibility = View.VISIBLE
-                    progressBar.progress = newProgress
-                } else {
-                    progressBar.visibility = View.GONE
-                }
+                progressBar.visibility = View.GONE
             }
 
             override fun onShowFileChooser(
@@ -765,13 +763,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSwipeRefresh() {
-        swipeRefresh.setColorSchemeResources(R.color.meesho_plum, R.color.meesho_orange)
-        swipeRefresh.setOnRefreshListener {
-            webView.reload()
-        }
-        webView.setOnScrollChangeListener { _, _, scrollY, _, _ ->
-            swipeRefresh.isEnabled = (scrollY == 0)
-        }
+        swipeRefresh.isEnabled = false
+        swipeRefresh.isRefreshing = false
     }
 
     private fun setupBackNavigation() {

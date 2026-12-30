@@ -18,12 +18,6 @@ import {
   LayoutGrid,
 } from "lucide-react";
 
-const ALL_TILE = {
-  label: "All",
-  category: "All",
-  image: "https://images.unsplash.com/photo-1544923246-77307dd654cb?w=200&auto=format&fit=crop&q=80",
-};
-
 function HomeContent() {
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get("category");
@@ -38,14 +32,11 @@ function HomeContent() {
   }, [storeConfig.categories]);
 
   const categoryTiles = useMemo(() => {
-    return [
-      ALL_TILE,
-      ...activeCategories.map((c) => ({
-        label: c.label || c.name,
-        category: c.name,
-        image: c.image,
-      })),
-    ];
+    return activeCategories.map((c) => ({
+      label: c.label || c.name,
+      category: c.name,
+      image: c.image,
+    }));
   }, [activeCategories]);
   const [categorySelection, setCategorySelection] = useState<{
     param: string | null;
@@ -153,7 +144,9 @@ function HomeContent() {
             return (
               <button
                 key={item.label}
-                onClick={() => setSelectedCategory(item.category)}
+                onClick={() =>
+                  setSelectedCategory(isSelected ? "All" : item.category)
+                }
                 className="flex flex-col items-center w-16 flex-shrink-0 cursor-pointer group"
               >
                 <div

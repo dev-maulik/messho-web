@@ -63,48 +63,72 @@ object NotificationHelper {
 
         val appContext = context.applicationContext
         imageExecutor.execute {
-            val bitmap = fetchBitmapOrNull(imageUrl)
-            val notificationId = (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
-
-            val intent = Intent(appContext, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                if (!openPath.isNullOrBlank()) {
-                    putExtra("open_path", openPath.trim())
-                }
-            }
-
-            val pendingIntent = PendingIntent.getActivity(
-                appContext,
-                notificationId,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            postNotificationSync(
+                context = appContext,
+                title = title,
+                body = body,
+                openPath = openPath,
+                imageUrl = imageUrl
             )
+        }
+    }
 
-            val builder = NotificationCompat.Builder(appContext, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(title.ifBlank { appContext.getString(R.string.app_name) })
-                .setContentText(body)
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setContentIntent(pendingIntent)
+    /**
+     * Synchronous BigPicture notification helper for background workers (WorkManager).
+     */
+    fun postNotificationSync(
+        context: Context,
+        title: String,
+        body: String,
+        openPath: String? = null,
+        imageUrl: String? = null
+    ) {
+        if (!hasNotificationPermission(context)) return
+        ensureChannel(context)
 
-            if (bitmap != null) {
-                builder.setLargeIcon(bitmap)
-                builder.setStyle(
-                    NotificationCompat.BigPictureStyle()
-                        .bigPicture(bitmap)
-                        .bigLargeIcon(null as Bitmap?)
-                        .setSummaryText(body)
-                )
-            } else {
-                builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        val appContext = context.applicationContext
+        val bitmap = fetchBitmapOrNull(imageUrl)
+        val notificationId = (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
+
+        val intent = Intent(appContext, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (!openPath.isNullOrBlank()) {
+                putExtra("open_path", openPath.trim())
             }
+        }
 
-            try {
-                NotificationManagerCompat.from(appContext).notify(notificationId, builder.build())
-            } catch (_: SecurityException) {
-                // Permission revoked before posting
-            }
+        val pendingIntent = PendingIntent.getActivity(
+            appContext,
+            notificationId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val builder = NotificationCompat.Builder(appContext, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title.ifBlank { appContext.getString(R.string.app_name) })
+            .setContentText(body)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(pendingIntent)
+
+        if (bitmap != null) {
+            builder.setLargeIcon(bitmap)
+            builder.setStyle(
+                NotificationCompat.BigPictureStyle()
+                    .bigPicture(bitmap)
+                    .bigLargeIcon(null as Bitmap?)
+                    .setSummaryText(body)
+            )
+        } else {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        }
+
+        try {
+            NotificationManagerCompat.from(appContext).notify(notificationId, builder.build())
+        } catch (_: SecurityException) {
+            // Permission revoked before posting
         }
     }
 
