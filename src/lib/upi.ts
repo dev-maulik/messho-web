@@ -82,6 +82,14 @@ export function buildGenericUpiUrl(params: {
   return `upi://pay?${buildUpiQueryString(params)}`;
 }
 
+export function isIOSDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
 export function buildUpiAppDeepLink(
   app: UpiAppId,
   params: {
@@ -95,12 +103,16 @@ export function buildUpiAppDeepLink(
   const merchantName = params.merchantName.trim() || "Merchant";
   const amountStr = Math.max(1, params.amount).toFixed(2);
   const query = buildUpiQueryString(params);
+  const ios = isIOSDevice();
 
   switch (app) {
     case "gpay":
       return `tez://upi/pay?${query}`;
 
     case "phonepe": {
+      if (ios) {
+        return `phonepe://pay?${query}`;
+      }
       const payload = {
         p2pPaymentCheckoutParams: {
           checkoutType: "COLLECT",
@@ -122,6 +134,9 @@ export function buildUpiAppDeepLink(
     }
 
     case "paytm": {
+      if (ios) {
+        return `paytmmp://pay?${query}`;
+      }
       const paytmParams = new URLSearchParams({
         pa: upiId,
         pn: merchantName,
@@ -137,6 +152,6 @@ export function buildUpiAppDeepLink(
 
     case "all_upi":
     default:
-      return `upi://pay?${query}`;
+      return ios ? `phonepe://pay?${query}` : `upi://pay?${query}`;
   }
 }

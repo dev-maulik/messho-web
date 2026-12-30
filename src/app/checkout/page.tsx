@@ -205,6 +205,47 @@ export default function CheckoutPage() {
       return;
     }
 
+    const configuredUpiId = storeConfig.checkout.paytmMerchantUpiId?.trim();
+    if (configuredUpiId) {
+      // Launch UPI app SYNCHRONOUSLY inside tap handler so iOS Safari does not block it
+      const resolvedOrderId = "MSH-" + Math.floor(100000 + Math.random() * 900000);
+      try {
+        const raw = localStorage.getItem("meesho_my_order_ids");
+        const ids: string[] = raw ? JSON.parse(raw) : [];
+        if (!ids.includes(resolvedOrderId)) {
+          localStorage.setItem(
+            "meesho_my_order_ids",
+            JSON.stringify([resolvedOrderId, ...ids])
+          );
+        }
+      } catch {}
+
+      setSandboxOrderId(resolvedOrderId);
+      setIsPaytmModalOpen(true);
+
+      const deepLink = buildUpiAppDeepLink(effectivePaymentOption, {
+        upiId: configuredUpiId,
+        merchantName: storeConfig.checkout.paytmMerchantName || "Meesho Store",
+        orderId: resolvedOrderId,
+        amount: totalPayable,
+      });
+
+      void fetch("/api/paytm/initiate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          orderId: resolvedOrderId,
+          items: cart,
+          address: selectedAddress,
+          couponCode: activeCoupon,
+        }),
+      }).catch(() => {});
+
+      window.location.href = deepLink;
+      return;
+    }
+
     setIsInitiating(true);
     try {
       const res = await fetch("/api/paytm/initiate", {
@@ -224,7 +265,6 @@ export default function CheckoutPage() {
         return;
       }
 
-      // Save this order ID on the customer's device so My Orders shows only their own orders
       if (data.orderId) {
         try {
           const raw = localStorage.getItem("meesho_my_order_ids");
@@ -235,22 +275,19 @@ export default function CheckoutPage() {
         } catch {}
       }
 
-      if (data.sandboxMode || Boolean(storeConfig.checkout.paytmMerchantUpiId?.trim())) {
+      if (data.sandboxMode) {
         const resolvedOrderId = data.orderId || "MSH-" + Date.now();
         const resolvedAmount = Number(data.amount ?? totalPayable);
         setSandboxOrderId(resolvedOrderId);
         setIsPaytmModalOpen(true);
 
-        // Immediately launch the chosen UPI app on mobile/WebView (GPay, PhonePe, Paytm, All UPI)
         const deepLink = buildUpiAppDeepLink(effectivePaymentOption, {
-          upiId: storeConfig.checkout.paytmMerchantUpiId || "meesho@paytm",
+          upiId: "meesho@paytm",
           merchantName: storeConfig.checkout.paytmMerchantName || "Meesho Store",
           orderId: resolvedOrderId,
           amount: resolvedAmount,
         });
-        setTimeout(() => {
-          window.location.href = deepLink;
-        }, 80);
+        window.location.href = deepLink;
       } else {
         launchOfficialPaytmCheckout(
           data.host,

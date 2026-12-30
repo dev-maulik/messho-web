@@ -19,11 +19,13 @@ export async function POST(req: Request) {
       address,
       couponCode,
       customerId,
+      orderId: requestedOrderId,
     } = body as {
       items: CartItem[];
       address: DeliveryAddress;
       couponCode?: string | null;
       customerId?: string;
+      orderId?: string;
     };
 
     if (!items || items.length === 0 || !address) {
@@ -100,7 +102,11 @@ export async function POST(req: Request) {
     const deliveryFee = calculateDeliveryFee(subtotal, config);
     const amount = Math.max(1, subtotal - serverCouponDiscount + deliveryFee);
     const discountAmount = Math.max(0, totalMrp - (subtotal - serverCouponDiscount));
-    const orderId = "MSH-" + Math.floor(100000 + Math.random() * 900000);
+    const orderId =
+      typeof requestedOrderId === "string" &&
+      /^MSH-[A-Za-z0-9_-]{4,24}$/.test(requestedOrderId.trim())
+        ? requestedOrderId.trim()
+        : "MSH-" + Math.floor(100000 + Math.random() * 900000);
 
     const today = new Date();
     const deliveryDateObj = new Date();
