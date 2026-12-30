@@ -48,6 +48,28 @@ export default function OrdersManager({
     });
   }, [orders, statusFilter, paymentFilter, search]);
 
+  const handlePaymentStatusChange = async (
+    orderId: string,
+    paymentStatus: Order["paymentStatus"]
+  ) => {
+    try {
+      const res = await fetch("/api/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, paymentStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        onNotify("error", data?.error || "Failed to update payment status");
+        return;
+      }
+      onNotify("success", `Order ${orderId} marked as ${paymentStatus}`);
+      await onRefreshOrders();
+    } catch {
+      onNotify("error", "Network error while updating payment status");
+    }
+  };
+
   const handleStatusChange = async (orderId: string, status: Order["status"]) => {
     const res = await onUpdateStatus(orderId, status);
     if (!res.success) {
@@ -135,9 +157,13 @@ export default function OrdersManager({
                   <span className="font-mono font-bold text-gray-900">{ord.id}</span>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                      ord.paymentMethod === "paytm"
-                        ? "bg-blue-50 text-[#002E6E]"
-                        : "bg-amber-50 text-amber-800"
+                      ord.paymentMethod !== "paytm"
+                        ? "bg-amber-50 text-amber-800"
+                        : ord.paymentStatus === "PAID"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : ord.paymentStatus === "FAILED"
+                        ? "bg-red-50 text-red-700"
+                        : "bg-blue-50 text-[#002E6E]"
                     }`}
                   >
                     {ord.paymentMethod === "paytm"
@@ -184,7 +210,25 @@ export default function OrdersManager({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap justify-end">
+                  {ord.paymentMethod === "paytm" && ord.paymentStatus === "PENDING" && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handlePaymentStatusChange(ord.id, "PAID")}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        Mark Paid
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePaymentStatusChange(ord.id, "FAILED")}
+                        className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        Mark Failed
+                      </button>
+                    </div>
+                  )}
                   <span className="text-[11px] text-gray-500">Status:</span>
                   <select
                     value={ord.status}

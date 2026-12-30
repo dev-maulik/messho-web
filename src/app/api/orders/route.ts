@@ -262,6 +262,13 @@ export async function POST(req: Request) {
   }
 }
 
+const ALLOWED_PAYMENT_STATUSES = new Set<Order["paymentStatus"]>([
+  "PENDING",
+  "PAID",
+  "FAILED",
+  "COD",
+]);
+
 export async function PATCH(req: Request) {
   try {
     const isAdmin = await isAdminAuthenticated();
@@ -273,14 +280,48 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { orderId, status } = body as {
+    const { orderId, status, paymentStatus, paytmTransactionId } = body as {
       orderId: string;
-      status: Order["status"];
+      status?: Order["status"];
+      paymentStatus?: Order["paymentStatus"];
+      paytmTransactionId?: string;
     };
 
-    if (!orderId || !status || !ALLOWED_ORDER_STATUSES.has(status)) {
+    if (!orderId) {
       return NextResponse.json(
-        { success: false, error: "Valid orderId and status are required" },
+        { success: false, error: "orderId is required" },
+        { status: 400 }
+      );
+    }
+
+    const updateFields: Record<string, unknown> = {};
+    if (status !== undefined) {
+      if (!ALLOWED_ORDER_STATUSES.has(status)) {
+        return NextResponse.json(
+          { success: false, error: "Invalid order status" },
+          { status: 400 }
+        );
+      }
+      updateFields.status = status;
+    }
+
+    if (paymentStatus !== undefined) {
+      if (!ALLOWED_PAYMENT_STATUSES.has(paymentStatus)) {
+        return NextResponse.json(
+          { success: false, error: "Invalid paymentStatus" },
+          { status: 400 }
+        );
+      }
+      updateFields.payment_status = paymentStatus;
+    }
+
+    if (paytmTransactionId !== undefined) {
+      updateFields.paytm_transaction_id = paytmTransactionId;
+    }
+
+    if (Object.keys(updateFields).length === 0) {
+      return NextResponse.json(
+        { success: false, error: "Nothing to update" },
         { status: 400 }
       );
     }
@@ -289,7 +330,7 @@ export async function PATCH(req: Request) {
     if (supabase) {
       const { error } = await supabase
         .from("orders")
-        .update({ status })
+        .update(updateFields)
         .eq("id", orderId);
       if (error) {
         return NextResponse.json(
@@ -299,7 +340,12 @@ export async function PATCH(req: Request) {
       }
     }
 
-    return NextResponse.json({ success: true, orderId, status });
+    return NextResponse.json({
+      success: true,
+      orderId,
+      status,
+      paymentStatus,
+    });
   } catch (error) {
     console.error("PATCH /api/orders error:", error);
     return NextResponse.json(

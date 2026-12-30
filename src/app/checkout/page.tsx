@@ -948,7 +948,7 @@ export default function CheckoutPage() {
 
       {/* Paytm Merchant UPI Payment Modal (Google Pay, PhonePe, Paytm, All UPI + QR) */}
       <PaytmUpiModal
-        key={effectivePaymentOption === "cod" ? "all_upi" : effectivePaymentOption}
+        key={`${effectivePaymentOption === "cod" ? "all_upi" : effectivePaymentOption}-${sandboxOrderId || "init"}`}
         isOpen={isPaytmModalOpen}
         amount={totalPayable}
         orderId={sandboxOrderId || "MSH-PENDING"}
@@ -957,6 +957,7 @@ export default function CheckoutPage() {
         initialApp={effectivePaymentOption === "cod" ? "all_upi" : effectivePaymentOption}
         requireUtr={storeConfig.checkout.requireUtrOnUpi}
         onClose={() => setIsPaytmModalOpen(false)}
+        onRetryPayment={handlePayNow}
         onConfirmPayment={handlePaytmUpiConfirm}
       />
 

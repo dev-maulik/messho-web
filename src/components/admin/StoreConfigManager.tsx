@@ -621,7 +621,7 @@ export default function StoreConfigManager({
                   }
                   className="accent-[#540945] w-4 h-4"
                 />
-                Require UTR No. on UPI
+                Require UTR No. on UPI (Off = 5-min auto-detect)
               </label>
             </div>
             <div>
