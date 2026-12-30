@@ -8,6 +8,7 @@ import {
   getStoreConfigServer,
 } from "@/lib/serverStore";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { calculateB2G1Offer, cartItemKey } from "@/lib/b2g1";
 import { CartItem, DeliveryAddress } from "@/types";
 
 export async function POST(req: Request) {
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
     const localProducts = getLocalProducts();
 
     let totalMrp = 0;
-    let subtotal = 0;
+    const pricedItems: { key: string; unitPrice: number; quantity: number }[] = [];
 
     for (const item of items) {
       let unitPrice = item.product.price;
@@ -69,8 +70,14 @@ export async function POST(req: Request) {
       }
 
       totalMrp += unitMrp * item.quantity;
-      subtotal += unitPrice * item.quantity;
+      pricedItems.push({
+        key: cartItemKey(item),
+        unitPrice,
+        quantity: item.quantity,
+      });
     }
+
+    const subtotal = calculateB2G1Offer(pricedItems).effectiveSubtotal;
 
     if (
       config.checkout.minOrderAmount > 0 &&

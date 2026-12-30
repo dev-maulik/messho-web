@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   X,
+  RefreshCw,
 } from "lucide-react";
 
 type AdminTab = "overview" | "products" | "categories" | "orders" | "config";
@@ -46,9 +47,12 @@ export default function AdminPage() {
     deleteProduct,
     updateStoreConfig,
     updateOrderStatus,
+    refreshProducts,
+    refreshConfig,
   } = useCart();
 
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [syncingCatalog, setSyncingCatalog] = useState(false);
   const [serverOrders, setServerOrders] = useState<Order[] | null>(null);
   const [toast, setToast] = useState<{
     type: "success" | "error";
@@ -123,6 +127,24 @@ export default function AdminPage() {
   const handleLogout = async () => {
     await fetch("/api/admin/logout", { method: "POST" });
     setSession((prev) => ({ ...prev, authenticated: false }));
+  };
+
+  const handleSyncCatalog = async () => {
+    setSyncingCatalog(true);
+    try {
+      const res = await fetch("/api/admin/sync-catalog", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        notify("error", data?.error || "Failed to sync catalog");
+        return;
+      }
+      await Promise.all([refreshProducts(), refreshConfig()]);
+      notify("success", `Synced ${data.count || 30} reference products & categories!`);
+    } catch {
+      notify("error", "Network error syncing catalog");
+    } finally {
+      setSyncingCatalog(false);
+    }
   };
 
   if (session.loading) {
@@ -203,6 +225,15 @@ export default function AdminPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSyncCatalog}
+              disabled={syncingCatalog}
+              className="px-3 py-1.5 bg-[#9F2089] hover:bg-[#570D48] text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncingCatalog ? "animate-spin" : ""}`} />
+              <span>{syncingCatalog ? "Syncing..." : "Sync Listing (30)"}</span>
+            </button>
             <Link
               href="/"
               className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5"

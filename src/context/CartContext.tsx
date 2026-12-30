@@ -10,6 +10,7 @@ import {
 } from "@/types";
 import { initialProducts } from "@/data/mockProducts";
 import { DEFAULT_STORE_CONFIG } from "@/data/defaultConfig";
+import { calculateB2G1Offer, cartItemKey } from "@/lib/b2g1";
 
 export interface ActionResult {
   success: boolean;
@@ -48,6 +49,9 @@ interface CartContextType {
   updateOrderStatus: (orderId: string, status: Order["status"]) => Promise<ActionResult>;
   cartCount: number;
   totalMrp: number;
+  rawSubtotal: number;
+  b2g1Discount: number;
+  freeUnitsByKey: Record<string, number>;
   subtotalPrice: number;
   totalDiscount: number;
   totalPayable: number;
@@ -99,48 +103,57 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // Load persisted client state + fetch live products, config & orders
   useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem("meesho_cart");
-      if (savedCart) setCart(JSON.parse(savedCart));
+    let cancelled = false;
+    const hydrateFromStorage = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      try {
+        const savedCart = localStorage.getItem("meesho_cart");
+        if (savedCart) setCart(JSON.parse(savedCart));
 
-      const savedWishlist = localStorage.getItem("meesho_wishlist");
-      if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
+        const savedWishlist = localStorage.getItem("meesho_wishlist");
+        if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
 
-      const savedAddresses = localStorage.getItem("meesho_addresses");
-      if (savedAddresses) {
-        const parsed = JSON.parse(savedAddresses);
-        if (parsed.length > 0) {
-          setAddresses(parsed);
-          setSelectedAddress(parsed[0]);
+        const savedAddresses = localStorage.getItem("meesho_addresses");
+        if (savedAddresses) {
+          const parsed = JSON.parse(savedAddresses);
+          if (parsed.length > 0) {
+            setAddresses(parsed);
+            setSelectedAddress(parsed[0]);
+          }
         }
-      }
 
-      const savedOrders = localStorage.getItem("meesho_orders");
-      if (savedOrders) setOrders(JSON.parse(savedOrders));
+        const savedOrders = localStorage.getItem("meesho_orders");
+        if (savedOrders) setOrders(JSON.parse(savedOrders));
 
-      const savedConfig = localStorage.getItem("meesho_store_config");
-      if (savedConfig) setStoreConfig(JSON.parse(savedConfig));
+        const savedConfig = localStorage.getItem("meesho_store_config");
+        if (savedConfig) setStoreConfig(JSON.parse(savedConfig));
 
-      const savedIdsRaw = localStorage.getItem("meesho_my_order_ids");
-      const myIds: string[] = savedIdsRaw ? JSON.parse(savedIdsRaw) : [];
-      if (myIds.length > 0) {
-        fetch(`/api/orders?ids=${encodeURIComponent(myIds.join(","))}`, {
-          cache: "no-store",
-        })
-          .then((res) => res.json())
-          .then((data) => {
-            if (data?.success && Array.isArray(data.orders)) {
-              setOrders(data.orders);
-            }
+        await Promise.all([refreshProducts(), refreshConfig()]);
+
+        const savedIdsRaw = localStorage.getItem("meesho_my_order_ids");
+        const myIds: string[] = savedIdsRaw ? JSON.parse(savedIdsRaw) : [];
+        if (myIds.length > 0) {
+          fetch(`/api/orders?ids=${encodeURIComponent(myIds.join(","))}`, {
+            cache: "no-store",
           })
-          .catch(() => {});
+            .then((res) => res.json())
+            .then((data) => {
+              if (!cancelled && data?.success && Array.isArray(data.orders)) {
+                setOrders(data.orders);
+              }
+            })
+            .catch(() => {});
+        }
+      } catch {
+        // ignore storage errors
       }
-    } catch {
-      // ignore storage errors
-    }
+    };
 
-    refreshProducts();
-    refreshConfig();
+    void hydrateFromStorage();
+    return () => {
+      cancelled = true;
+    };
   }, [refreshProducts, refreshConfig]);
 
   useEffect(() => {
@@ -305,14 +318,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   };
 
-  // Calculations
+  // Calculations (including Buy 2 Get 1 Free)
   const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
   const totalMrp = cart.reduce((total, item) => total + item.product.mrp * item.quantity, 0);
-  const subtotalPrice = cart.reduce(
-    (total, item) => total + item.product.price * item.quantity,
-    0
+  const b2g1Summary = calculateB2G1Offer(
+    cart.map((item) => ({
+      key: cartItemKey(item),
+      unitPrice: item.product.price,
+      quantity: item.quantity,
+    }))
   );
-  const totalDiscount = totalMrp - subtotalPrice;
+  const rawSubtotal = b2g1Summary.rawSubtotal;
+  const b2g1Discount = b2g1Summary.b2g1Discount;
+  const freeUnitsByKey = b2g1Summary.freeUnitsByKey;
+  const subtotalPrice = b2g1Summary.effectiveSubtotal;
+  const totalDiscount = Math.max(0, totalMrp - subtotalPrice);
 
   const couponDiscount = (() => {
     if (!activeCoupon) return 0;
@@ -510,6 +530,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         updateOrderStatus,
         cartCount,
         totalMrp,
+        rawSubtotal,
+        b2g1Discount,
+        freeUnitsByKey,
         subtotalPrice,
         totalDiscount,
         totalPayable,

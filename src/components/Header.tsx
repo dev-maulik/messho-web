@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, ShoppingCart, Heart, X, Menu } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import CartDrawer from "./CartDrawer";
 
 export default function Header() {
   const router = useRouter();
   const { cartCount, wishlist, storeConfig } = useCart();
   const [searchTerm, setSearchTerm] = useState("");
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,6 +23,7 @@ export default function Header() {
   };
 
   return (
+    <>
     <header className="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-2xs h-[96px] md:h-[58px] flex flex-col justify-between">
       {/* Row 1: App-style Top Bar (Hamburger + Text-Only "meesho" + Heart + Cart) */}
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2.5 pb-1.5 flex items-center justify-between gap-3">
@@ -90,9 +93,10 @@ export default function Header() {
             )}
           </Link>
 
-          <Link
-            href="/cart"
-            className="p-1.5 text-[#9F2089] relative transition"
+          <button
+            type="button"
+            onClick={() => setCartDrawerOpen(true)}
+            className="p-1.5 text-[#9F2089] relative transition cursor-pointer"
             title="Cart"
             aria-label="Cart"
           >
@@ -102,7 +106,7 @@ export default function Header() {
                 {cartCount}
               </span>
             )}
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -140,5 +144,7 @@ export default function Header() {
         </form>
       </div>
     </header>
+    <CartDrawer isOpen={cartDrawerOpen} onClose={() => setCartDrawerOpen(false)} />
+    </>
   );
 }

@@ -13,13 +13,9 @@ import {
   ArrowUpDown,
   ChevronDown,
   SlidersHorizontal,
-  ArrowRight,
   X,
   Zap,
   LayoutGrid,
-  RotateCcw,
-  Banknote,
-  BadgePercent,
 } from "lucide-react";
 
 const ALL_TILE = {
@@ -172,92 +168,62 @@ function HomeContent() {
         </div>
       </div>
 
-      {/* Sale Strip + Hero Banner + Purple Marquee + Value Props + Daily Deals */}
+      {/* Real Sale Banner Images (Extracted from Reference Storefront) + Marquee + Value Props + Daily Deals */}
       {!searchParam && (
-        <section className="pt-2 pb-1 w-full">
+        <section className="pt-1.5 pb-1 w-full bg-white">
           {storeConfig.saleBanner.enabled && (
-            <div className="px-2.5 sm:px-3 max-w-7xl mx-auto space-y-2">
-              {/* Thin Top Sale Strip */}
+            <div className="max-w-7xl mx-auto">
+              {/* 1. Animated "SALE IS LIVE" Top Strip Image (mwccw.gif) */}
               <div
                 onClick={() => setSelectedCategory("All")}
-                className="rounded-lg px-3 py-1.5 bg-gradient-to-r from-[#FFC700] via-[#9F2089] to-[#E4449F] text-white flex items-center justify-between gap-2 shadow-2xs cursor-pointer"
+                className="px-2 sm:px-3 mb-2 cursor-pointer"
               >
-                <span className="bg-white text-[#9F2089] text-[9px] font-black px-2 py-0.5 rounded uppercase">
-                  MEGA SALE
-                </span>
-                <span className="text-[11px] sm:text-xs font-extrabold tracking-wide truncate">
-                  SALE IS LIVE • UPTO 80% OFF
-                </span>
-                <span className="bg-[#FFC700] text-[#353543] text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
-                  Shop Now
-                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/sale/mwccw.gif"
+                  alt="Sale is Live"
+                  className="w-full rounded-lg object-cover max-h-14"
+                />
               </div>
 
-              {/* Hero Promo Banner */}
+              {/* 2. Hero Sale Banner Image (newbannerdry.webp) */}
               <div
                 onClick={() => setSelectedCategory("All")}
-                style={{
-                  background: `linear-gradient(to right, ${storeConfig.saleBanner.gradientFrom}, ${storeConfig.saleBanner.gradientVia}, ${storeConfig.saleBanner.gradientTo})`,
-                }}
-                className="rounded-xl px-3 py-3.5 text-white flex items-center justify-between gap-2 shadow-xs cursor-pointer"
+                className="px-2 sm:px-3 cursor-pointer"
               >
-                <div className="bg-[#FFC700] text-[#6D071A] text-[9px] font-black px-2 py-1 rounded-md leading-tight text-center uppercase flex-shrink-0">
-                  {storeConfig.saleBanner.badgeLine1}
-                  <br />
-                  {storeConfig.saleBanner.badgeLine2}
-                </div>
-                <div className="text-center flex-1 min-w-0">
-                  <p className="text-xs sm:text-sm font-black tracking-wide truncate">
-                    {storeConfig.saleBanner.title}
-                  </p>
-                  <p className="text-[11px] font-extrabold text-[#FFC700]">
-                    {storeConfig.saleBanner.subtitle}
-                  </p>
-                </div>
-                <div className="w-7 h-7 rounded-full bg-white text-[#6D071A] flex items-center justify-center flex-shrink-0 shadow-xs">
-                  <ArrowRight className="w-4 h-4" />
-                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/sale/newbannerdry.webp"
+                  alt={storeConfig.saleBanner.title || "Mega Sale Banner"}
+                  className="w-full rounded-xl object-cover shadow-xs"
+                />
               </div>
             </div>
           )}
 
-          {/* Full-Width Purple Marquee Strip (Screenshot Exact Style) */}
+          {/* 3. Full-Width Purple Marquee Strip */}
           <div className="mt-2 bg-[#B01C95] py-1.5 overflow-hidden">
             <div className="meesho-marquee-track text-xs font-bold text-white tracking-wide">
               {[0, 1, 2, 3, 4, 5].map((idx) => (
                 <span key={idx} className="mx-5 whitespace-nowrap">
-                  Buy 2 Get 1 Free (Add 3 item to cart) • {storeConfig.saleBanner.title}
+                  Buy 2 Get 1 Free (Add 3 item to cart)
                 </span>
               ))}
             </div>
           </div>
 
-          {/* 3-Column Trust & Value Props Strip */}
-          <div className="bg-[#FDF8FC] border-b border-[#EAEAF2] py-2.5 px-2">
-            <div className="max-w-5xl mx-auto grid grid-cols-3 gap-2 text-[10px] sm:text-xs font-semibold text-[#353543]">
-              <div className="flex items-center justify-center gap-1.5 text-center">
-                <span className="w-6 h-6 rounded-full bg-[#FFE8C8] text-[#9F2089] flex items-center justify-center flex-shrink-0">
-                  <RotateCcw className="w-3.5 h-3.5" />
-                </span>
-                <span className="leading-tight">Easy returns &amp; refunds</span>
-              </div>
-              <div className="flex items-center justify-center gap-1.5 text-center">
-                <span className="w-6 h-6 rounded-full bg-[#FFE8C8] text-[#9F2089] flex items-center justify-center flex-shrink-0">
-                  <Banknote className="w-3.5 h-3.5" />
-                </span>
-                <span className="leading-tight">Cash on delivery</span>
-              </div>
-              <div className="flex items-center justify-center gap-1.5 text-center">
-                <span className="w-6 h-6 rounded-full bg-[#FFE8C8] text-[#9F2089] flex items-center justify-center flex-shrink-0">
-                  <BadgePercent className="w-3.5 h-3.5" />
-                </span>
-                <span className="leading-tight">Lowest price</span>
-              </div>
-            </div>
+          {/* 4. Real 3-Column Trust & Value Props Image (xwgyl_800.webp) */}
+          <div className="max-w-7xl mx-auto bg-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/sale/xwgyl_800.webp"
+              alt="Easy returns & refunds, Cash on delivery, Lowest price"
+              className="w-full block"
+            />
           </div>
 
-          {/* Meesho Daily Deals + Live Offer Timer Strip */}
-          <div className="bg-[#F6F6F9] py-2.5 px-3 flex items-center justify-center gap-2 border-b border-[#EAEAF2]">
+          {/* 5. Meesho Daily Deals + Live Offer Timer Strip */}
+          <div className="bg-[#F6F6F9] py-2.5 px-3 flex items-center justify-center gap-2 border-y border-[#EAEAF2]">
             <span className="text-base sm:text-lg font-extrabold text-[#616173] inline-flex items-center gap-1">
               Meesho Daily Deals
               <Zap className="w-4 h-4 fill-[#E11900] text-[#E11900]" />
