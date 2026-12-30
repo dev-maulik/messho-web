@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import ProductCard from "@/components/ProductCard";
@@ -15,10 +16,14 @@ import {
   ArrowRight,
   X,
   Zap,
+  LayoutGrid,
+  RotateCcw,
+  Banknote,
+  BadgePercent,
 } from "lucide-react";
 
 const ALL_TILE = {
-  label: "All Winter",
+  label: "All",
   category: "All",
   image: "https://images.unsplash.com/photo-1544923246-77307dd654cb?w=200&auto=format&fit=crop&q=80",
 };
@@ -46,8 +51,22 @@ function HomeContent() {
       })),
     ];
   }, [activeCategories]);
-  const [selectedCategory, setSelectedCategory] = useState<string>(
-    categoryParam || "All"
+  const [categorySelection, setCategorySelection] = useState<{
+    param: string | null;
+    value: string;
+  } | null>(null);
+  const selectedCategory = useMemo(
+    () =>
+      categorySelection && categorySelection.param === categoryParam
+        ? categorySelection.value
+        : categoryParam || "All",
+    [categorySelection, categoryParam]
+  );
+  const setSelectedCategory = React.useCallback(
+    (value: string) => {
+      setCategorySelection({ param: categoryParam, value });
+    },
+    [categoryParam]
   );
   const [selectedGender, setSelectedGender] = useState<string>("All");
   const [maxPrice, setMaxPrice] = useState<number>(0);
@@ -58,12 +77,6 @@ function HomeContent() {
   const [activeSheet, setActiveSheet] = useState<"sort" | "category" | "gender" | "filters" | null>(
     null
   );
-
-  React.useEffect(() => {
-    if (categoryParam) {
-      setSelectedCategory(categoryParam);
-    }
-  }, [categoryParam]);
 
   // Filtered products list
   const filteredProducts = useMemo(() => {
@@ -103,37 +116,52 @@ function HomeContent() {
     <div className="min-h-screen flex flex-col bg-white pb-16 md:pb-0 select-none sm:select-auto">
       <Header />
 
-      {/* 2-Row Circular Category Grid (Exact Meesho App Style) */}
+      {/* Horizontal Circular Category Strip (Screenshot Exact Design) */}
       <div
         id="categories"
-        className="bg-white pt-3 pb-2.5 px-3 overflow-x-auto no-scrollbar border-b border-gray-100"
+        className="bg-white pt-3 pb-2.5 px-3 overflow-x-auto no-scrollbar border-b border-[#EAEAF2]"
       >
-        <div className="grid grid-rows-2 grid-flow-col gap-x-4 gap-y-3 max-w-7xl mx-auto">
+        <div className="flex items-start gap-3.5 max-w-7xl mx-auto">
+          {/* Categories Button Tile */}
+          <Link
+            href="/categories"
+            className="flex flex-col items-center w-16 flex-shrink-0 group"
+          >
+            <div className="w-14 h-14 rounded-full bg-[#FDEAF6] border border-[#F5CBE6] flex items-center justify-center group-hover:scale-105 transition">
+              <LayoutGrid className="w-6 h-6 text-[#E4449F]" />
+            </div>
+            <span className="text-[11px] mt-1 font-medium text-[#353543] truncate max-w-full">
+              Categories
+            </span>
+          </Link>
+
           {categoryTiles.map((item) => {
-            const isSelected = selectedCategory === item.category && item.label !== "Kids Winter";
+            const isSelected = selectedCategory === item.category;
             return (
               <button
                 key={item.label}
                 onClick={() => setSelectedCategory(item.category)}
-                className="flex flex-col items-center w-16 cursor-pointer group"
+                className="flex flex-col items-center w-16 flex-shrink-0 cursor-pointer group"
               >
                 <div
-                  className={`w-14 h-14 rounded-full p-1 transition flex items-center justify-center ${
+                  className={`w-14 h-14 rounded-full p-[2.5px] transition flex items-center justify-center ${
                     isSelected
-                      ? "bg-[#FDF4FA] ring-2 ring-[#540945]"
-                      : "bg-[#EEF2FB] group-hover:bg-pink-50"
+                      ? "bg-gradient-to-tr from-[#9F2089] via-[#E4449F] to-[#FFC200] ring-2 ring-[#9F2089]/30"
+                      : "bg-gradient-to-tr from-[#D99B38] via-[#FFF0B8] to-[#C88424]"
                   }`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.image}
-                    alt={item.label}
-                    className="w-full h-full rounded-full object-cover"
-                  />
+                  <div className="w-full h-full rounded-full bg-white p-[1.5px] overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.image}
+                      alt={item.label}
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  </div>
                 </div>
                 <span
                   className={`text-[11px] mt-1 truncate max-w-full ${
-                    isSelected ? "font-bold text-[#540945]" : "font-medium text-gray-700"
+                    isSelected ? "font-bold text-[#9F2089]" : "font-medium text-[#353543]"
                   }`}
                 >
                   {item.label}
@@ -144,17 +172,34 @@ function HomeContent() {
         </div>
       </div>
 
-      {/* Sale Coming Soon / Winter Maha Sale Banner + Marquee + Daily Deals */}
+      {/* Sale Strip + Hero Banner + Purple Marquee + Value Props + Daily Deals */}
       {!searchParam && (
         <section className="pt-2 pb-1 w-full">
           {storeConfig.saleBanner.enabled && (
-            <div className="px-2.5 sm:px-3 max-w-7xl mx-auto">
+            <div className="px-2.5 sm:px-3 max-w-7xl mx-auto space-y-2">
+              {/* Thin Top Sale Strip */}
+              <div
+                onClick={() => setSelectedCategory("All")}
+                className="rounded-lg px-3 py-1.5 bg-gradient-to-r from-[#FFC700] via-[#9F2089] to-[#E4449F] text-white flex items-center justify-between gap-2 shadow-2xs cursor-pointer"
+              >
+                <span className="bg-white text-[#9F2089] text-[9px] font-black px-2 py-0.5 rounded uppercase">
+                  MEGA SALE
+                </span>
+                <span className="text-[11px] sm:text-xs font-extrabold tracking-wide truncate">
+                  SALE IS LIVE • UPTO 80% OFF
+                </span>
+                <span className="bg-[#FFC700] text-[#353543] text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
+                  Shop Now
+                </span>
+              </div>
+
+              {/* Hero Promo Banner */}
               <div
                 onClick={() => setSelectedCategory("All")}
                 style={{
                   background: `linear-gradient(to right, ${storeConfig.saleBanner.gradientFrom}, ${storeConfig.saleBanner.gradientVia}, ${storeConfig.saleBanner.gradientTo})`,
                 }}
-                className="rounded-xl px-3 py-3 text-white flex items-center justify-between gap-2 shadow-xs cursor-pointer"
+                className="rounded-xl px-3 py-3.5 text-white flex items-center justify-between gap-2 shadow-xs cursor-pointer"
               >
                 <div className="bg-[#FFC700] text-[#6D071A] text-[9px] font-black px-2 py-1 rounded-md leading-tight text-center uppercase flex-shrink-0">
                   {storeConfig.saleBanner.badgeLine1}
@@ -176,19 +221,43 @@ function HomeContent() {
             </div>
           )}
 
-          {/* Scrolling Marquee Strip (Reference Site Design) */}
-          <div className="mt-2 bg-[#FDF4FA] border-y border-[#9F2089]/15 py-1.5 overflow-hidden">
-            <div className="meesho-marquee-track text-[11px] font-bold text-[#570D48] uppercase tracking-wide">
+          {/* Full-Width Purple Marquee Strip (Screenshot Exact Style) */}
+          <div className="mt-2 bg-[#B01C95] py-1.5 overflow-hidden">
+            <div className="meesho-marquee-track text-xs font-bold text-white tracking-wide">
               {[0, 1, 2, 3, 4, 5].map((idx) => (
                 <span key={idx} className="mx-5 whitespace-nowrap">
-                  ⚡ {storeConfig.saleBanner.title} • {storeConfig.saleBanner.subtitle} • Free Delivery Pan-India
+                  Buy 2 Get 1 Free (Add 3 item to cart) • {storeConfig.saleBanner.title}
                 </span>
               ))}
             </div>
           </div>
 
+          {/* 3-Column Trust & Value Props Strip */}
+          <div className="bg-[#FDF8FC] border-b border-[#EAEAF2] py-2.5 px-2">
+            <div className="max-w-5xl mx-auto grid grid-cols-3 gap-2 text-[10px] sm:text-xs font-semibold text-[#353543]">
+              <div className="flex items-center justify-center gap-1.5 text-center">
+                <span className="w-6 h-6 rounded-full bg-[#FFE8C8] text-[#9F2089] flex items-center justify-center flex-shrink-0">
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </span>
+                <span className="leading-tight">Easy returns &amp; refunds</span>
+              </div>
+              <div className="flex items-center justify-center gap-1.5 text-center">
+                <span className="w-6 h-6 rounded-full bg-[#FFE8C8] text-[#9F2089] flex items-center justify-center flex-shrink-0">
+                  <Banknote className="w-3.5 h-3.5" />
+                </span>
+                <span className="leading-tight">Cash on delivery</span>
+              </div>
+              <div className="flex items-center justify-center gap-1.5 text-center">
+                <span className="w-6 h-6 rounded-full bg-[#FFE8C8] text-[#9F2089] flex items-center justify-center flex-shrink-0">
+                  <BadgePercent className="w-3.5 h-3.5" />
+                </span>
+                <span className="leading-tight">Lowest price</span>
+              </div>
+            </div>
+          </div>
+
           {/* Meesho Daily Deals + Live Offer Timer Strip */}
-          <div className="max-w-7xl mx-auto px-3 pt-3 pb-1 flex items-center justify-center gap-2">
+          <div className="bg-[#F6F6F9] py-2.5 px-3 flex items-center justify-center gap-2 border-b border-[#EAEAF2]">
             <span className="text-base sm:text-lg font-extrabold text-[#616173] inline-flex items-center gap-1">
               Meesho Daily Deals
               <Zap className="w-4 h-4 fill-[#E11900] text-[#E11900]" />
@@ -301,7 +370,7 @@ function HomeContent() {
                     selectedCategory === "All" ? "bg-[#FDF4FA] text-[#540945] font-bold" : "text-gray-700"
                   }`}
                 >
-                  All Winter Categories
+                  All Categories
                 </button>
                 {activeCategories.map((cat) => (
                   <button
@@ -425,7 +494,7 @@ function HomeContent() {
         </div>
         {filteredProducts.length === 0 ? (
           <div className="p-8 text-center">
-            <p className="text-sm font-bold text-gray-800">No winter products match this filter</p>
+            <p className="text-sm font-bold text-[#353543]">No products match this filter</p>
             <button
               onClick={() => {
                 setSelectedCategory("All");

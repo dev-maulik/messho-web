@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Star, Heart, ChevronsRight } from "lucide-react";
+import { Star, Heart, ChevronsRight, ShieldCheck } from "lucide-react";
 import { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
 import OfferTimer from "./OfferTimer";
@@ -56,28 +56,32 @@ export default function ProductCard({ product }: ProductCardProps) {
           className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
           loading="lazy"
         />
-        {product.isBestSeller && (
-          <span className="meesho-blinker absolute top-2 left-1/2 -translate-x-1/2 bg-[#570B47] text-white text-[10px] font-semibold px-2 py-0.5 rounded-[3px] whitespace-nowrap shadow-xs">
+        {product.isBestSeller ? (
+          <span className="meesho-blinker absolute top-0 left-1/2 -translate-x-1/2 bg-[#6B1D5C] text-white text-[10px] font-semibold px-3 py-0.5 rounded-b-md whitespace-nowrap shadow-xs">
             Best Seller
           </span>
-        )}
+        ) : product.discount >= 50 ? (
+          <span className="meesho-blinker absolute top-0 left-1/2 -translate-x-1/2 bg-[#6B1D5C] text-white text-[10px] font-semibold px-3 py-0.5 rounded-b-md whitespace-nowrap shadow-xs">
+            Hot Sell
+          </span>
+        ) : null}
       </Link>
 
       {/* Product Details */}
       <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
         <Link href={`/product/${product.id}`} className="block space-y-1.5">
           {/* Truncated Product Name */}
-          <h3 className="text-[11px] leading-[13px] text-[#8B8BA3] font-semibold truncate">
+          <h3 className="text-[11px] leading-[13px] text-[#616173] font-medium truncate">
             {product.name}
           </h3>
 
           {/* Pricing Row */}
           <div className="flex items-baseline gap-1.5 flex-wrap">
             <span className="text-[15px] font-bold text-[#353543]">
-              ₹{product.price}
+              ₹{product.price}.00
             </span>
             <span className="text-[11px] text-[#8B8BA3] line-through">
-              ₹{product.mrp}
+              ₹{product.mrp}.00
             </span>
             <span className="text-[11px] font-semibold text-[#353543]">
               {product.discount}% off
@@ -90,18 +94,18 @@ export default function ProductCard({ product }: ProductCardProps) {
           </div>
         </Link>
 
-        {/* Yellow Buy Now Button (Reference Site Style) */}
+        {/* Magenta Buy Now Button (Screenshot Real App Style) */}
         <button
           type="button"
           onClick={handleBuyNow}
           disabled={!product.inStock}
-          className="w-full h-9 bg-[#FFC200] hover:bg-[#f2b800] text-black font-bold text-xs rounded-[3px] border border-[#FFC200] flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50"
+          className="w-full h-9 bg-[#B01C95] hover:bg-[#8E1577] text-white font-bold text-xs rounded-md flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer disabled:opacity-50"
         >
           <ChevronsRight className="w-4 h-4 stroke-[2.5]" />
           <span>{product.inStock ? "Buy Now" : "Out of Stock"}</span>
         </button>
 
-        {/* Bottom Rating Pill + Free Delivery */}
+        {/* Bottom Rating Pill + mTrusted Badge */}
         <Link
           href={`/product/${product.id}`}
           className="flex items-center justify-between gap-1 pt-0.5"
@@ -115,8 +119,9 @@ export default function ProductCard({ product }: ProductCardProps) {
               ({product.ratingCount.toLocaleString()})
             </span>
           </div>
-          <span className="text-[10px] font-semibold text-[#616173] whitespace-nowrap">
-            {product.deliveryFee === 0 ? "Free Delivery" : `+₹${product.deliveryFee}`}
+          <span className="inline-flex items-center gap-0.5 bg-[#FDF2FA] border border-[#F3CBEB] text-[#60014A] text-[10px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap">
+            <ShieldCheck className="w-3 h-3 text-[#60014A]" />
+            <span>Trusted</span>
           </span>
         </Link>
       </div>

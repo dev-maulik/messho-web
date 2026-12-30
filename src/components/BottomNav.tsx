@@ -3,12 +3,12 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Grid, Package, ShoppingCart } from "lucide-react";
+import { Package, HelpCircle, Smile } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
 export default function BottomNav() {
   const pathname = usePathname();
-  const { cartCount, orders } = useCart();
+  const { orders } = useCart();
 
   const confirmedOrdersCount = orders.filter(
     (o) => o.paymentStatus === "PAID" || o.paymentStatus === "COD"
@@ -17,27 +17,25 @@ export default function BottomNav() {
   const isHome = pathname === "/";
   const isCategories = pathname === "/categories";
   const isOrders = pathname === "/orders" || pathname === "/order-success";
-  const isCart = pathname === "/cart";
+  const isHelp = pathname === "/help";
+  const isAccount = pathname === "/account";
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 px-2 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
-      <div className="grid grid-cols-4 max-w-md mx-auto">
-        {/* 1. Home (Meesho House Icon) */}
+    <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#EAEAF2] z-50 px-1 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
+      <div className="grid grid-cols-5 max-w-md mx-auto">
+        {/* 1. Home (Pink Meesho 'm' App Icon) */}
         <Link
           href="/"
           className={`flex flex-col items-center justify-center py-0.5 transition ${
-            isHome ? "text-[#9F2089]" : "text-gray-500"
+            isHome ? "text-[#9F2089]" : "text-[#616173]"
           }`}
         >
           <div className="w-6 h-6 flex items-center justify-center">
             {isHome ? (
               <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none">
+                <rect x="2" y="2" width="20" height="20" rx="5" fill="#9F2089" />
                 <path
-                  d="M3 10.5L12 3L21 10.5V20C21 20.55 20.55 21 20 21H4C3.45 21 3 20.55 3 20V10.5Z"
-                  fill="#9F2089"
-                />
-                <path
-                  d="M8.5 17V13C8.5 11.9 9.3 11 10.3 11C11.3 11 12 11.9 12 13V17M12 13C12 11.9 12.8 11 13.8 11C14.8 11 15.5 11.9 15.5 13V17"
+                  d="M6.8 16V10.8C6.8 9.4 7.8 8.4 9.1 8.4C10.4 8.4 11.4 9.4 11.4 10.8V16M11.4 10.8C11.4 9.4 12.4 8.4 13.7 8.4C15 8.4 16 9.4 16 10.8V16"
                   stroke="#FFA800"
                   strokeWidth="2.1"
                   strokeLinecap="round"
@@ -45,7 +43,8 @@ export default function BottomNav() {
               </svg>
             ) : (
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M3 10.5L12 3L21 10.5V20C21 20.55 20.55 21 20 21H4C3.45 21 3 20.55 3 20V10.5Z" />
+                <rect x="3" y="3" width="18" height="18" rx="4" />
+                <path d="M7.5 15.5V11C7.5 9.9 8.3 9 9.4 9C10.5 9 11.3 9.9 11.3 11V15.5M11.3 11C11.3 9.9 12.1 9 13.2 9C14.3 9 15.1 9.9 15.1 11V15.5" strokeLinecap="round" />
               </svg>
             )}
           </div>
@@ -54,24 +53,34 @@ export default function BottomNav() {
           </span>
         </Link>
 
-        {/* 2. Categories */}
+        {/* 2. Categories (T-shirt / Apparel Categories Icon) */}
         <Link
           href="/categories"
           className={`flex flex-col items-center justify-center py-0.5 transition ${
-            isCategories ? "text-[#9F2089]" : "text-gray-500"
+            isCategories ? "text-[#9F2089]" : "text-[#616173]"
           }`}
         >
-          <Grid className={`w-5 h-5 ${isCategories ? "stroke-[2.2]" : "stroke-[1.7]"}`} />
+          <svg
+            viewBox="0 0 24 24"
+            className="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={isCategories ? "2.1" : "1.7"}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+          </svg>
           <span className={`text-[10px] mt-0.5 ${isCategories ? "font-bold text-[#9F2089]" : "font-medium"}`}>
             Categories
           </span>
         </Link>
 
-        {/* 3. Orders */}
+        {/* 3. My Orders */}
         <Link
           href="/orders"
           className={`flex flex-col items-center justify-center py-0.5 relative ${
-            isOrders ? "text-[#9F2089]" : "text-gray-500"
+            isOrders ? "text-[#9F2089]" : "text-[#616173]"
           }`}
         >
           <div className="relative">
@@ -83,27 +92,33 @@ export default function BottomNav() {
             )}
           </div>
           <span className={`text-[10px] mt-0.5 ${isOrders ? "font-bold text-[#9F2089]" : "font-medium"}`}>
-            Orders
+            My Orders
           </span>
         </Link>
 
-        {/* 4. Cart */}
+        {/* 4. Help */}
         <Link
-          href="/cart"
-          className={`flex flex-col items-center justify-center py-0.5 relative ${
-            isCart ? "text-[#9F2089]" : "text-gray-500"
+          href="/help"
+          className={`flex flex-col items-center justify-center py-0.5 transition ${
+            isHelp ? "text-[#9F2089]" : "text-[#616173]"
           }`}
         >
-          <div className="relative">
-            <ShoppingCart className={`w-5 h-5 ${isCart ? "stroke-[2.2]" : "stroke-[1.7]"}`} />
-            {cartCount > 0 && (
-              <span className="absolute -top-1 -right-2 bg-[#9F2089] text-white text-[9px] font-bold rounded-full h-3.5 w-3.5 flex items-center justify-center">
-                {cartCount}
-              </span>
-            )}
-          </div>
-          <span className={`text-[10px] mt-0.5 ${isCart ? "font-bold text-[#9F2089]" : "font-medium"}`}>
-            Cart
+          <HelpCircle className={`w-5 h-5 ${isHelp ? "stroke-[2.2]" : "stroke-[1.7]"}`} />
+          <span className={`text-[10px] mt-0.5 ${isHelp ? "font-bold text-[#9F2089]" : "font-medium"}`}>
+            Help
+          </span>
+        </Link>
+
+        {/* 5. Account */}
+        <Link
+          href="/account"
+          className={`flex flex-col items-center justify-center py-0.5 transition ${
+            isAccount ? "text-[#9F2089]" : "text-[#616173]"
+          }`}
+        >
+          <Smile className={`w-5 h-5 ${isAccount ? "stroke-[2.2]" : "stroke-[1.7]"}`} />
+          <span className={`text-[10px] mt-0.5 ${isAccount ? "font-bold text-[#9F2089]" : "font-medium"}`}>
+            Account
           </span>
         </Link>
       </div>

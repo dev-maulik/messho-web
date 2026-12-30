@@ -1,6 +1,5 @@
 import React from "react";
 import Link from "next/link";
-import MeeshoLogo from "./MeeshoLogo";
 import { ShieldCheck, Truck, RotateCcw, Award } from "lucide-react";
 
 export default function Footer() {
@@ -50,9 +49,9 @@ export default function Footer() {
         {/* Links Grid */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8 py-10">
           <div className="col-span-2">
-            <div className="bg-white p-2 rounded-lg inline-block mb-3">
-              <MeeshoLogo size="sm" />
-            </div>
+            <span className="inline-block font-extrabold text-2xl text-white tracking-tight mb-2">
+              meesho
+            </span>
             <p className="text-gray-400 text-xs leading-relaxed max-w-sm mt-2">
               Meesho is India&apos;s favourite social e-commerce platform offering millions of fashion, home, and beauty products at direct wholesale rates.
             </p>

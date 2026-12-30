@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
-import MeeshoLogo from "@/components/MeeshoLogo";
 import OfferTimer from "@/components/OfferTimer";
 import { useCart } from "@/context/CartContext";
 import {
@@ -25,7 +24,7 @@ import {
 
 export default function ProductDetailClient({ id }: { id: string }) {
   const router = useRouter();
-  const { products, addToCart, wishlist, toggleWishlist, cartCount } = useCart();
+  const { products, addToCart, wishlist, toggleWishlist, cartCount, storeConfig } = useCart();
 
   const product = products.find((p) => p.id === id) || products[0];
   const [selectedImgState, setSelectedImg] = useState<string | null>(null);
@@ -105,8 +104,12 @@ export default function ProductDetailClient({ id }: { id: string }) {
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <Link href="/" aria-label="Home" className="flex items-center">
-              <MeeshoLogo className="h-6 sm:h-7 w-auto" />
+            <Link
+              href="/"
+              aria-label="Home"
+              className="font-extrabold text-lg sm:text-xl text-[#570D48] tracking-tight leading-none"
+            >
+              {storeConfig.storeName || "meesho"}
             </Link>
           </div>
 
