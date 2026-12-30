@@ -32,12 +32,12 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/45 flex justify-end transition-opacity"
+      className="fixed inset-0 z-[80] bg-black/45 flex justify-end transition-opacity"
       onClick={onClose}
     >
       {/* Right Slide-Out Drawer matching Reference "Your Cart" Screenshot */}
       <aside
-        className="w-[86vw] max-w-[400px] bg-white h-full shadow-2xl flex flex-col justify-between"
+        className="w-[86vw] max-w-[400px] bg-white h-[100dvh] max-h-[100dvh] shadow-2xl flex flex-col justify-between overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         aria-label="Your Cart"
       >
@@ -160,7 +160,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
 
         {/* Cart Footer matching Reference Screenshot */}
         {cart.length > 0 && (
-          <div className="border-t border-[#EAEAF2] bg-white px-4 pt-3 pb-4 space-y-3">
+          <div className="border-t border-[#EAEAF2] bg-white px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 flex-shrink-0">
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-[#353543]">
                 <span>Cart Total:</span>

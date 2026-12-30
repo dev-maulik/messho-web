@@ -101,9 +101,9 @@ export default function HelpPage() {
   }, [query]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#F7E8F3] via-[#F7F5FA] to-[#F5F5F7] pb-20 md:pb-8">
+    <div className="min-h-screen flex flex-col bg-white pb-20 md:pb-8">
       {/* Top Bar */}
-      <header className="sticky top-0 z-40 bg-[#F7E8F3]/95 backdrop-blur-xs border-b border-[#EAD5E4] px-3 sm:px-6 py-3">
+      <header className="sticky top-0 z-40 bg-white border-b border-[#EAEAF2] px-3 sm:px-6 py-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
