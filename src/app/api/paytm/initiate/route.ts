@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import PaytmChecksum from "paytmchecksum";
-import { getPaytmConfig } from "@/lib/paytm";
+import { getPaytmConfigAsync } from "@/lib/paytm";
 import {
   calculateCouponDiscount,
   calculateDeliveryFee,
@@ -138,7 +138,7 @@ export async function POST(req: Request) {
       });
     }
 
-    const paytm = getPaytmConfig();
+    const paytm = await getPaytmConfigAsync();
     const origin =
       process.env.NEXT_PUBLIC_BASE_URL ||
       req.headers.get("origin") ||

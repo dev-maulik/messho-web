@@ -477,6 +477,13 @@ export default function AdminPage() {
             paytmConfigured={session.paytmConfigured}
             paytmEnvironment={session.paytmEnvironment}
             onSaveConfig={updateStoreConfig}
+            onPaytmStatusChange={({ configured, environment }) =>
+              setSession((prev) => ({
+                ...prev,
+                paytmConfigured: configured,
+                paytmEnvironment: environment,
+              }))
+            }
             onNotify={notify}
           />
         )}

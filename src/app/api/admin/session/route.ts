@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { getAdminPassword, isAdminAuthenticated } from "@/lib/adminAuth";
 import { isSupabaseConfigured } from "@/lib/supabase";
-import { getPaytmConfig } from "@/lib/paytm";
+import { getPaytmConfigAsync } from "@/lib/paytm";
 
 export async function GET() {
   const authenticated = await isAdminAuthenticated();
   const { isDefault } = getAdminPassword();
-  const paytm = getPaytmConfig();
+  const paytm = await getPaytmConfigAsync();
 
   return NextResponse.json({
     success: true,

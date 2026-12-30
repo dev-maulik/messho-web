@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import PaytmChecksum from "paytmchecksum";
-import { getPaytmConfig } from "@/lib/paytm";
+import { getPaytmConfigAsync } from "@/lib/paytm";
 import { getSupabaseAdmin, mapDbOrderToApp } from "@/lib/supabase";
 
 export async function GET(req: Request) {
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     }
 
     // If still PENDING and Paytm PG credentials are configured, query Paytm Transaction Status API
-    const paytm = getPaytmConfig();
+    const paytm = await getPaytmConfigAsync();
     if (paymentStatus === "PENDING" && paytm.isConfigured) {
       try {
         const statusBody = { mid: paytm.mid, orderId };

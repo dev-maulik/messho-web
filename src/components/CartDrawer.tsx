@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { Trash2, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Loader2, Trash2, X } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { cartItemKey } from "@/lib/b2g1";
 
@@ -13,6 +13,9 @@ interface CartDrawerProps {
 
 export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const [navigatingFromPath, setNavigatingFromPath] = useState<string | null>(null);
+  const isNavigating = isOpen && navigatingFromPath === pathname && pathname !== "/cart";
   const {
     cart,
     updateQuantity,
@@ -24,13 +27,26 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
   } = useCart();
 
   useEffect(() => {
-    router.prefetch("/cart");
-  }, [router]);
+    if (isOpen) {
+      router.prefetch("/cart");
+      router.prefetch("/checkout");
+    }
+  }, [isOpen, router]);
+
+  useEffect(() => {
+    if (isOpen && navigatingFromPath !== null && navigatingFromPath !== pathname && pathname === "/cart") {
+      onClose();
+    }
+  }, [isOpen, navigatingFromPath, pathname, onClose]);
 
   if (!isOpen) return null;
 
   const handleConfirmOrder = () => {
-    onClose();
+    if (pathname === "/cart") {
+      onClose();
+      return;
+    }
+    setNavigatingFromPath(pathname);
     router.push("/cart");
   };
 
@@ -192,9 +208,17 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
               <button
                 type="button"
                 onClick={handleConfirmOrder}
-                className="flex-1 bg-[#B01C95] hover:bg-[#8E1577] text-white font-bold py-3 px-5 rounded-lg text-xs sm:text-sm transition shadow-xs cursor-pointer"
+                disabled={isNavigating}
+                className="flex-1 bg-[#B01C95] hover:bg-[#8E1577] text-white font-bold py-3 px-5 rounded-lg text-xs sm:text-sm transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-80"
               >
-                Confirm Order
+                {isNavigating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Opening Cart...</span>
+                  </>
+                ) : (
+                  "Confirm Order"
+                )}
               </button>
             </div>
           </div>

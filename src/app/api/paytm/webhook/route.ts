@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { getPaytmConfigAsync } from "@/lib/paytm";
 
 /**
  * Webhook endpoint for Paytm Business / Android SMS-Notification forwarders (e.g. MacroDroid/Tasker).
@@ -7,7 +8,9 @@ import { getSupabaseAdmin } from "@/lib/supabase";
  */
 export async function POST(req: Request) {
   try {
-    const configuredSecret = process.env.PAYTM_WEBHOOK_SECRET?.trim();
+    const paytm = await getPaytmConfigAsync();
+    const configuredSecret =
+      paytm.webhookSecret || process.env.PAYTM_WEBHOOK_SECRET?.trim();
     if (configuredSecret) {
       const url = new URL(req.url);
       const providedSecret =

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import PaytmChecksum from "paytmchecksum";
-import { getPaytmConfig } from "@/lib/paytm";
+import { getPaytmConfigAsync } from "@/lib/paytm";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 export async function POST(req: Request) {
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     const status = params.STATUS || "TXN_SUCCESS";
     const checksumHash = params.CHECKSUMHASH || "";
 
-    const paytm = getPaytmConfig();
+    const paytm = await getPaytmConfigAsync();
     let isValid = true;
 
     // Verify Paytm checksum signature in live/staging mode

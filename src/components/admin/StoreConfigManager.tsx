@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { CouponConfig, StoreConfig } from "@/types";
+import React, { useEffect, useState } from "react";
+import { CouponConfig, PaytmGatewaySettings, StoreConfig } from "@/types";
 import { ActionResult } from "@/context/CartContext";
 import { DEFAULT_STORE_CONFIG } from "@/data/defaultConfig";
 import { UPI_APP_OPTIONS } from "@/lib/upi";
@@ -17,6 +17,9 @@ import {
   Sparkles,
   Store,
   Truck,
+  KeyRound,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 interface StoreConfigManagerProps {
@@ -25,6 +28,7 @@ interface StoreConfigManagerProps {
   paytmConfigured: boolean;
   paytmEnvironment: string;
   onSaveConfig: (next: StoreConfig) => Promise<ActionResult>;
+  onPaytmStatusChange?: (status: { configured: boolean; environment: string }) => void;
   onNotify: (type: "success" | "error", msg: string) => void;
 }
 
@@ -34,10 +38,45 @@ export default function StoreConfigManager({
   paytmConfigured,
   paytmEnvironment,
   onSaveConfig,
+  onPaytmStatusChange,
   onNotify,
 }: StoreConfigManagerProps) {
   const [draft, setDraft] = useState<StoreConfig>(storeConfig);
   const [saving, setSaving] = useState(false);
+
+  const [gatewayDraft, setGatewayDraft] = useState<PaytmGatewaySettings>({
+    mid: "",
+    merchantKey: "",
+    website: "WEBSTAGING",
+    environment: paytmEnvironment === "PROD" ? "PROD" : "TEST",
+    webhookSecret: "",
+  });
+  const [gatewayLoaded, setGatewayLoaded] = useState(false);
+  const [showMerchantKey, setShowMerchantKey] = useState(false);
+  const [showWebhookSecret, setShowWebhookSecret] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/paytm-config", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active || !data?.success || !data.settings) return;
+        setGatewayDraft({
+          mid: String(data.settings.mid || ""),
+          merchantKey: String(data.settings.merchantKey || ""),
+          website: String(data.settings.website || "WEBSTAGING"),
+          environment: data.settings.environment === "PROD" ? "PROD" : "TEST",
+          webhookSecret: String(data.settings.webhookSecret || ""),
+        });
+        setGatewayLoaded(true);
+      })
+      .catch(() => {
+        if (active) setGatewayLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [newCoupon, setNewCoupon] = useState<CouponConfig>({
     code: "",
@@ -52,16 +91,47 @@ export default function StoreConfigManager({
   const handleSaveAll = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setSaving(true);
-    const res = await onSaveConfig(draft);
-    setSaving(false);
-    if (!res.success) {
-      onNotify("error", res.error || "Failed to save configuration");
-      return;
+    try {
+      const res = await onSaveConfig(draft);
+      if (!res.success) {
+        onNotify("error", res.error || "Failed to save configuration");
+        return;
+      }
+
+      if (gatewayLoaded) {
+        const gwRes = await fetch("/api/admin/paytm-config", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(gatewayDraft),
+        });
+        const gwData = await gwRes.json();
+        if (!gwRes.ok || !gwData?.success) {
+          onNotify(
+            "error",
+            gwData?.error || "Store settings saved, but Paytm MID/Key failed to save"
+          );
+          return;
+        }
+        onPaytmStatusChange?.({
+          configured: Boolean(gwData.paytmConfigured),
+          environment: String(gwData.paytmEnvironment || gatewayDraft.environment),
+        });
+        onNotify(
+          "success",
+          res.warning ||
+            gwData.warning ||
+            "All store & Paytm merchant configurations saved and applied live!"
+        );
+        return;
+      }
+
+      onNotify(
+        "success",
+        res.warning || "All store configurations saved and applied live!"
+      );
+    } finally {
+      setSaving(false);
     }
-    onNotify(
-      "success",
-      res.warning || "All store configurations saved and applied live!"
-    );
   };
 
   const handleAddCoupon = () => {
@@ -758,6 +828,144 @@ export default function StoreConfigManager({
                 }
                 className="w-full px-3 py-2 border border-gray-200 rounded-lg"
               />
+            </div>
+          </div>
+
+          {/* Paytm Merchant Gateway Credentials (Server-side only) */}
+          <div className="pt-3 mt-1 border-t border-gray-100 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <KeyRound className="w-4 h-4 text-[#002E6E]" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-800">
+                  Paytm Merchant Gateway (MID &amp; Key)
+                </span>
+              </div>
+              <span className="text-[10px] text-gray-500">
+                Stored privately on server
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Paytm Merchant ID (MID)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. XXXXXX1234567890"
+                  value={gatewayDraft.mid}
+                  onChange={(e) =>
+                    setGatewayDraft({ ...gatewayDraft, mid: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Paytm Merchant Key
+                </label>
+                <div className="relative">
+                  <input
+                    type={showMerchantKey ? "text" : "password"}
+                    placeholder="Enter secret merchant key"
+                    value={gatewayDraft.merchantKey}
+                    onChange={(e) =>
+                      setGatewayDraft({
+                        ...gatewayDraft,
+                        merchantKey: e.target.value,
+                      })
+                    }
+                    className="w-full pl-3 pr-9 py-2 border border-gray-200 rounded-lg font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowMerchantKey((v) => !v)}
+                    className="absolute right-2.5 top-2 text-gray-400 hover:text-gray-700 cursor-pointer"
+                    aria-label={showMerchantKey ? "Hide merchant key" : "Show merchant key"}
+                  >
+                    {showMerchantKey ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Paytm Environment
+                </label>
+                <select
+                  value={gatewayDraft.environment}
+                  onChange={(e) => {
+                    const nextEnv = e.target.value === "PROD" ? "PROD" : "TEST";
+                    const nextWebsite =
+                      gatewayDraft.website === "WEBSTAGING" && nextEnv === "PROD"
+                        ? "DEFAULT"
+                        : gatewayDraft.website === "DEFAULT" && nextEnv === "TEST"
+                        ? "WEBSTAGING"
+                        : gatewayDraft.website;
+                    setGatewayDraft({
+                      ...gatewayDraft,
+                      environment: nextEnv,
+                      website: nextWebsite,
+                    });
+                  }}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white"
+                >
+                  <option value="TEST">TEST (Staging)</option>
+                  <option value="PROD">PROD (Live Production)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Paytm Website Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="DEFAULT or WEBSTAGING"
+                  value={gatewayDraft.website}
+                  onChange={(e) =>
+                    setGatewayDraft({ ...gatewayDraft, website: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg font-mono"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  Webhook Secret (Optional, for auto-detect SMS/Paytm forwarder)
+                </label>
+                <div className="relative">
+                  <input
+                    type={showWebhookSecret ? "text" : "password"}
+                    placeholder="Optional secret sent in x-webhook-secret header"
+                    value={gatewayDraft.webhookSecret}
+                    onChange={(e) =>
+                      setGatewayDraft({
+                        ...gatewayDraft,
+                        webhookSecret: e.target.value,
+                      })
+                    }
+                    className="w-full pl-3 pr-9 py-2 border border-gray-200 rounded-lg font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowWebhookSecret((v) => !v)}
+                    className="absolute right-2.5 top-2 text-gray-400 hover:text-gray-700 cursor-pointer"
+                    aria-label={showWebhookSecret ? "Hide webhook secret" : "Show webhook secret"}
+                  >
+                    {showWebhookSecret ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -3,12 +3,21 @@ import path from "path";
 import { DEFAULT_STORE_CONFIG } from "@/data/defaultConfig";
 import { initialProducts } from "@/data/mockProducts";
 import { getSupabaseAdmin, mapDbProductToApp } from "@/lib/supabase";
-import { CouponConfig, Product, StoreConfig } from "@/types";
+import { CouponConfig, PaytmGatewaySettings, Product, StoreConfig } from "@/types";
 
 interface LocalFallbackStore {
   config: StoreConfig;
   products: Product[];
+  paytmGateway?: PaytmGatewaySettings;
 }
+
+const DEFAULT_PAYTM_GATEWAY: PaytmGatewaySettings = {
+  mid: "",
+  merchantKey: "",
+  website: "WEBSTAGING",
+  environment: "TEST",
+  webhookSecret: "",
+};
 
 const LOCAL_STORE_PATH = path.join(process.cwd(), ".local-store-data.json");
 
@@ -167,6 +176,95 @@ export async function saveStoreConfigServer(
   const current = readLocalStore();
   writeLocalStore({ ...current, config: normalized });
   return { config: normalized, source: "local" };
+}
+
+function normalizePaytmGateway(
+  partial?: Partial<PaytmGatewaySettings> | null
+): PaytmGatewaySettings {
+  return {
+    mid: typeof partial?.mid === "string" ? partial.mid.trim() : "",
+    merchantKey:
+      typeof partial?.merchantKey === "string" ? partial.merchantKey.trim() : "",
+    website:
+      typeof partial?.website === "string" && partial.website.trim()
+        ? partial.website.trim()
+        : DEFAULT_PAYTM_GATEWAY.website,
+    environment: partial?.environment === "PROD" ? "PROD" : "TEST",
+    webhookSecret:
+      typeof partial?.webhookSecret === "string"
+        ? partial.webhookSecret.trim()
+        : "",
+  };
+}
+
+export async function getPaytmGatewaySettingsServer(): Promise<{
+  settings: PaytmGatewaySettings;
+  source: "supabase" | "local";
+}> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("store_settings")
+        .select("value")
+        .eq("key", "paytm_gateway")
+        .single();
+
+      if (!error && data?.value) {
+        return {
+          settings: normalizePaytmGateway(
+            data.value as Partial<PaytmGatewaySettings>
+          ),
+          source: "supabase",
+        };
+      }
+    } catch {
+      // fall through to local fallback
+    }
+  }
+
+  return {
+    settings: normalizePaytmGateway(readLocalStore().paytmGateway),
+    source: "local",
+  };
+}
+
+export async function savePaytmGatewaySettingsServer(
+  nextSettings: Partial<PaytmGatewaySettings>
+): Promise<{
+  settings: PaytmGatewaySettings;
+  source: "supabase" | "local";
+  warning?: string;
+}> {
+  const normalized = normalizePaytmGateway(nextSettings);
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { error } = await supabase.from("store_settings").upsert(
+      {
+        key: "paytm_gateway",
+        value: normalized,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    );
+
+    if (!error) {
+      return { settings: normalized, source: "supabase" };
+    }
+
+    const current = readLocalStore();
+    writeLocalStore({ ...current, paytmGateway: normalized });
+    return {
+      settings: normalized,
+      source: "local",
+      warning: `Saved Paytm credentials locally because Supabase store_settings returned: ${error.message}`,
+    };
+  }
+
+  const current = readLocalStore();
+  writeLocalStore({ ...current, paytmGateway: normalized });
+  return { settings: normalized, source: "local" };
 }
 
 export function getLocalProducts(): Product[] {

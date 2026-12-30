@@ -114,6 +114,14 @@ export interface CheckoutConfig {
   minOrderAmount: number;
 }
 
+export interface PaytmGatewaySettings {
+  mid: string;
+  merchantKey: string;
+  website: string;
+  environment: "TEST" | "PROD";
+  webhookSecret: string;
+}
+
 export interface SellerConfig {
   name: string;
   rating: number;
