@@ -51,13 +51,16 @@ ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 
 -- Allow anyone to read products
+DROP POLICY IF EXISTS "Public read products" ON products;
 CREATE POLICY "Public read products" ON products
   FOR SELECT USING (true);
 
 -- Allow insert/delete on products via API (or service role bypasses RLS)
+DROP POLICY IF EXISTS "Allow all products ops" ON products;
 CREATE POLICY "Allow all products ops" ON products
   FOR ALL USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow all orders ops" ON orders;
 CREATE POLICY "Allow all orders ops" ON orders
   FOR ALL USING (true) WITH CHECK (true);
 
@@ -70,9 +73,11 @@ CREATE TABLE IF NOT EXISTS store_settings (
 
 ALTER TABLE store_settings ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Public read store_settings" ON store_settings;
 CREATE POLICY "Public read store_settings" ON store_settings
   FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "Allow all store_settings ops" ON store_settings;
 CREATE POLICY "Allow all store_settings ops" ON store_settings
   FOR ALL USING (true) WITH CHECK (true);
 
