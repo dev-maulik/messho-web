@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MeeshoApp" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/meesho_plum</item>
+        <item name="colorPrimaryVariant">@color/meesho_plum</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/meesho_orange</item>
+        <item name="android:statusBarColor">@color/meesho_plum</item>
+        <item name="android:navigationBarColor">@color/white</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>
