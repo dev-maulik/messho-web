@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import ProductCard from "@/components/ProductCard";
 import BottomNav from "@/components/BottomNav";
 import Footer from "@/components/Footer";
+import OfferTimer from "@/components/OfferTimer";
 import { useCart } from "@/context/CartContext";
 import {
   ArrowUpDown,
@@ -13,6 +14,7 @@ import {
   SlidersHorizontal,
   ArrowRight,
   X,
+  Zap,
 } from "lucide-react";
 
 const ALL_TILE = {
@@ -142,33 +144,56 @@ function HomeContent() {
         </div>
       </div>
 
-      {/* Sale Coming Soon / Winter Maha Sale Banner */}
-      {!searchParam && storeConfig.saleBanner.enabled && (
-        <section className="px-2.5 sm:px-3 pt-2 pb-1 max-w-7xl mx-auto w-full">
-          {/* Sleek Meesho Maha Sale Strip */}
-          <div
-            onClick={() => setSelectedCategory("All")}
-            style={{
-              background: `linear-gradient(to right, ${storeConfig.saleBanner.gradientFrom}, ${storeConfig.saleBanner.gradientVia}, ${storeConfig.saleBanner.gradientTo})`,
-            }}
-            className="rounded-xl px-3 py-2.5 text-white flex items-center justify-between gap-2 shadow-xs cursor-pointer"
-          >
-            <div className="bg-[#FFC700] text-[#6D071A] text-[9px] font-black px-2 py-1 rounded-md leading-tight text-center uppercase flex-shrink-0">
-              {storeConfig.saleBanner.badgeLine1}
-              <br />
-              {storeConfig.saleBanner.badgeLine2}
+      {/* Sale Coming Soon / Winter Maha Sale Banner + Marquee + Daily Deals */}
+      {!searchParam && (
+        <section className="pt-2 pb-1 w-full">
+          {storeConfig.saleBanner.enabled && (
+            <div className="px-2.5 sm:px-3 max-w-7xl mx-auto">
+              <div
+                onClick={() => setSelectedCategory("All")}
+                style={{
+                  background: `linear-gradient(to right, ${storeConfig.saleBanner.gradientFrom}, ${storeConfig.saleBanner.gradientVia}, ${storeConfig.saleBanner.gradientTo})`,
+                }}
+                className="rounded-xl px-3 py-3 text-white flex items-center justify-between gap-2 shadow-xs cursor-pointer"
+              >
+                <div className="bg-[#FFC700] text-[#6D071A] text-[9px] font-black px-2 py-1 rounded-md leading-tight text-center uppercase flex-shrink-0">
+                  {storeConfig.saleBanner.badgeLine1}
+                  <br />
+                  {storeConfig.saleBanner.badgeLine2}
+                </div>
+                <div className="text-center flex-1 min-w-0">
+                  <p className="text-xs sm:text-sm font-black tracking-wide truncate">
+                    {storeConfig.saleBanner.title}
+                  </p>
+                  <p className="text-[11px] font-extrabold text-[#FFC700]">
+                    {storeConfig.saleBanner.subtitle}
+                  </p>
+                </div>
+                <div className="w-7 h-7 rounded-full bg-white text-[#6D071A] flex items-center justify-center flex-shrink-0 shadow-xs">
+                  <ArrowRight className="w-4 h-4" />
+                </div>
+              </div>
             </div>
-            <div className="text-center flex-1 min-w-0">
-              <p className="text-xs sm:text-sm font-black tracking-wide truncate">
-                {storeConfig.saleBanner.title}
-              </p>
-              <p className="text-[11px] font-extrabold text-[#FFC700]">
-                {storeConfig.saleBanner.subtitle}
-              </p>
+          )}
+
+          {/* Scrolling Marquee Strip (Reference Site Design) */}
+          <div className="mt-2 bg-[#FDF4FA] border-y border-[#9F2089]/15 py-1.5 overflow-hidden">
+            <div className="meesho-marquee-track text-[11px] font-bold text-[#570D48] uppercase tracking-wide">
+              {[0, 1, 2, 3, 4, 5].map((idx) => (
+                <span key={idx} className="mx-5 whitespace-nowrap">
+                  ⚡ {storeConfig.saleBanner.title} • {storeConfig.saleBanner.subtitle} • Free Delivery Pan-India
+                </span>
+              ))}
             </div>
-            <div className="w-7 h-7 rounded-full bg-white text-[#6D071A] flex items-center justify-center flex-shrink-0 shadow-xs">
-              <ArrowRight className="w-4 h-4" />
-            </div>
+          </div>
+
+          {/* Meesho Daily Deals + Live Offer Timer Strip */}
+          <div className="max-w-7xl mx-auto px-3 pt-3 pb-1 flex items-center justify-center gap-2">
+            <span className="text-base sm:text-lg font-extrabold text-[#616173] inline-flex items-center gap-1">
+              Meesho Daily Deals
+              <Zap className="w-4 h-4 fill-[#E11900] text-[#E11900]" />
+            </span>
+            <OfferTimer />
           </div>
         </section>
       )}
@@ -390,6 +415,14 @@ function HomeContent() {
 
       {/* Direct Edge-to-Edge 2-Column Product Feed */}
       <main className="max-w-7xl mx-auto w-full flex-1 bg-white">
+        <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between">
+          <h2 className="text-[19px] sm:text-[22px] font-normal text-[#353543]">
+            Products For You
+          </h2>
+          <span className="text-[11px] text-[#8B8BA3] font-semibold">
+            {filteredProducts.length} items
+          </span>
+        </div>
         {filteredProducts.length === 0 ? (
           <div className="p-8 text-center">
             <p className="text-sm font-bold text-gray-800">No winter products match this filter</p>

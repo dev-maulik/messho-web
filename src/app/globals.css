@@ -14,7 +14,7 @@
 
 body {
   background: #ffffff;
-  color: #171717;
+  color: #353543;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
@@ -26,6 +26,34 @@ body {
 
 /* Hide scrollbar for IE, Edge and Firefox */
 .no-scrollbar {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes meesho-blinker {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.meesho-blinker {
+  animation: meesho-blinker 2s ease-in-out infinite;
+}
+
+@keyframes meesho-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.meesho-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: meesho-marquee 18s linear infinite;
 }
