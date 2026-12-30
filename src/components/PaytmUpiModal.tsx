@@ -95,9 +95,9 @@ export default function PaytmUpiModal({
     [selectedApp, effectiveUpiId, effectiveMerchantName, orderId, amount]
   );
 
-  // Generate UPI QR code locally
+  // Generate UPI QR code locally only when manual UTR / QR modal is used
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !requireUtr) return;
     let active = true;
     QRCode.toDataURL(genericUpiUrl, {
       width: 240,
@@ -111,7 +111,7 @@ export default function PaytmUpiModal({
     return () => {
       active = false;
     };
-  }, [isOpen, genericUpiUrl]);
+  }, [isOpen, requireUtr, genericUpiUrl]);
 
   const markTimedOutOrFailed = useCallback(
     async (reason: string) => {
@@ -236,6 +236,112 @@ export default function PaytmUpiModal({
       await onRetryPayment();
     }
   };
+
+  if (!requireUtr) {
+    return (
+      <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+        <div className="bg-white rounded-2xl w-72 h-72 sm:w-80 sm:h-80 p-5 shadow-2xl border border-gray-100 flex flex-col items-center justify-between text-center">
+          {/* Top badge */}
+          <div className="w-full flex items-center justify-between text-[11px]">
+            <span className="font-black text-[#002E6E]">
+              pay<span className="text-[#00B9F5]">tm</span>{" "}
+              <span className="font-semibold text-gray-500">UPI</span>
+            </span>
+            <span className="font-mono font-bold text-gray-700">₹{amount}</span>
+          </div>
+
+          {/* Center State */}
+          {phase === "success" ? (
+            <div className="flex flex-col items-center justify-center space-y-2 my-auto">
+              <div className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
+                <CheckCircle2 className="w-10 h-10 animate-bounce" />
+              </div>
+              <h3 className="text-base font-extrabold text-gray-900">
+                Payment Successful!
+              </h3>
+              <p className="text-[11px] text-gray-500">
+                Confirming your order...
+              </p>
+              {detectedTxnId && (
+                <p className="text-[10px] font-mono text-gray-400 truncate max-w-[220px]">
+                  {detectedTxnId}
+                </p>
+              )}
+            </div>
+          ) : phase === "failed" ? (
+            <div className="flex flex-col items-center justify-center space-y-2.5 my-auto w-full">
+              <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center text-red-600">
+                <XCircle className="w-10 h-10" />
+              </div>
+              <h3 className="text-base font-extrabold text-gray-900">
+                Payment Failed
+              </h3>
+              <p className="text-[11px] text-gray-500 line-clamp-2 px-1">
+                {failReason || "Could not verify payment."}
+              </p>
+              <div className="flex gap-2 w-full pt-1">
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  className="flex-1 bg-[#540945] hover:bg-[#3D0632] text-white font-bold py-2 rounded-xl text-xs inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-3.5 py-2 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center space-y-2.5 my-auto">
+              <div className="w-14 h-14 rounded-full bg-[#FDF4FA] border border-[#540945]/15 flex items-center justify-center">
+                <Loader2 className="w-8 h-8 text-[#540945] animate-spin" />
+              </div>
+              <div>
+                <h3 className="text-sm font-extrabold text-gray-900">
+                  Processing Payment
+                </h3>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Waiting for {activeApp.name}
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-1.5 bg-[#FDF4FA] border border-[#540945]/20 text-[#540945] font-mono text-lg font-black px-3.5 py-1 rounded-full">
+                <Clock className="w-4 h-4" />
+                <span>{formattedCountdown}</span>
+              </div>
+              <p className="text-[10px] font-mono text-gray-400">{orderId}</p>
+            </div>
+          )}
+
+          {/* Bottom minimal actions during processing */}
+          {phase === "processing" ? (
+            <div className="w-full flex items-center justify-between text-[11px] pt-1 border-t border-gray-100">
+              <a
+                href={appDeepLink}
+                className="font-bold text-[#002E6E] hover:underline"
+              >
+                Re-open {activeApp.shortLabel}
+              </a>
+              <button
+                type="button"
+                onClick={() => void markTimedOutOrFailed("Payment cancelled by user.")}
+                className="font-bold text-red-600 hover:underline cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div className="text-[10px] text-gray-400 font-mono">{orderId}</div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs">

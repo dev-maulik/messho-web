@@ -244,18 +244,16 @@ export default function CheckoutPage() {
         setSandboxOrderId(resolvedOrderId);
         setIsPaytmModalOpen(true);
 
-        // Immediately launch the chosen UPI app on mobile/WebView (GPay, PhonePe, Paytm)
-        if (effectivePaymentOption !== "all_upi") {
-          const deepLink = buildUpiAppDeepLink(effectivePaymentOption, {
-            upiId: storeConfig.checkout.paytmMerchantUpiId || "meesho@paytm",
-            merchantName: storeConfig.checkout.paytmMerchantName || "Meesho Store",
-            orderId: resolvedOrderId,
-            amount: resolvedAmount,
-          });
-          setTimeout(() => {
-            window.location.href = deepLink;
-          }, 80);
-        }
+        // Immediately launch the chosen UPI app on mobile/WebView (GPay, PhonePe, Paytm, All UPI)
+        const deepLink = buildUpiAppDeepLink(effectivePaymentOption, {
+          upiId: storeConfig.checkout.paytmMerchantUpiId || "meesho@paytm",
+          merchantName: storeConfig.checkout.paytmMerchantName || "Meesho Store",
+          orderId: resolvedOrderId,
+          amount: resolvedAmount,
+        });
+        setTimeout(() => {
+          window.location.href = deepLink;
+        }, 80);
       } else {
         launchOfficialPaytmCheckout(
           data.host,
