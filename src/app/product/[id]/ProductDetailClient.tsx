@@ -71,18 +71,17 @@ export default function ProductDetailClient({ id }: { id: string }) {
   };
 
   const handleShare = async () => {
-    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    const shareText = `${product.name} — ₹${product.price} (${product.discount}% Off) on Meesho App`;
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
         await navigator.share({
           title: product.name,
-          text: `Check out ${product.name} at ₹${product.price}`,
-          url: shareUrl,
+          text: shareText,
         });
         return;
       }
-      if (typeof navigator !== "undefined" && navigator.clipboard && shareUrl) {
-        await navigator.clipboard.writeText(shareUrl);
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(shareText);
         setAddedAlert(true);
         setTimeout(() => setAddedAlert(false), 2000);
       }

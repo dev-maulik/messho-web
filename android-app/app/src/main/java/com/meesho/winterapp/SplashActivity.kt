@@ -3,8 +3,10 @@ package com.meesho.winterapp
 import android.animation.ObjectAnimator
 import android.content.Intent
 import android.os.Bundle
+import android.os.Debug
 import android.os.Handler
 import android.os.Looper
+import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.ProgressBar
 import androidx.appcompat.app.AppCompatActivity
@@ -21,6 +23,15 @@ class SplashActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
+        if (Debug.isDebuggerConnected() || Debug.waitingForDebugger()) {
+            super.onCreate(savedInstanceState)
+            finishAffinity()
+            return
+        }
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
 

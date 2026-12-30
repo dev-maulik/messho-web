@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Debug
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -20,6 +21,7 @@ import android.provider.Settings
 import android.util.Base64
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -190,6 +192,15 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
+        if (Debug.isDebuggerConnected() || Debug.waitingForDebugger()) {
+            super.onCreate(savedInstanceState)
+            finishAffinity()
+            return
+        }
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         NotificationHelper.ensureChannel(this)
@@ -230,6 +241,13 @@ class MainActivity : AppCompatActivity() {
             webView.loadUrl(launchUrl)
         } else {
             webView.loadUrl(HOME_URL)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (Debug.isDebuggerConnected() || Debug.waitingForDebugger()) {
+            finishAffinity()
         }
     }
 
@@ -469,6 +487,7 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
+        WebView.setWebContentsDebuggingEnabled(false)
         val cookieManager = CookieManager.getInstance()
         cookieManager.setAcceptCookie(true)
         cookieManager.setAcceptThirdPartyCookies(webView, true)
@@ -496,6 +515,7 @@ class MainActivity : AppCompatActivity() {
         webView.isHorizontalScrollBarEnabled = false
         webView.overScrollMode = View.OVER_SCROLL_NEVER
         webView.isHapticFeedbackEnabled = false
+        webView.isLongClickable = false
         webView.setOnLongClickListener { true }
         webView.addJavascriptInterface(AndroidAppBridge(), "AndroidApp")
 
@@ -612,12 +632,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (scheme != "http" && scheme != "https") {
-            return try {
-                startActivity(Intent(Intent.ACTION_VIEW, parsed))
-                true
-            } catch (_: Exception) {
-                true
-            }
+            return true
         }
 
         val host = parsed.host?.lowercase() ?: ""
@@ -630,40 +645,25 @@ class MainActivity : AppCompatActivity() {
             return false
         }
 
-        return try {
-            startActivity(Intent(Intent.ACTION_VIEW, parsed))
-            true
-        } catch (_: Exception) {
-            false
-        }
+        // Keep all other external web links inside app security boundary (do not open Chrome/external browser)
+        return true
     }
 
     private fun handleIntentScheme(view: WebView?, url: String): Boolean {
         return try {
             val intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME) ?: return true
+            val dataUri = intent.data
+            val dataScheme = dataUri?.scheme?.lowercase() ?: ""
+            if (dataScheme in setOf("upi", "tez", "paytmmp", "phonepe", "bhim", "googlepay", "payzapp", "payu", "wallet")) {
+                upiPaymentLauncher.launch(intent)
+                return true
+            }
             val dataString = intent.dataString
-            if (dataString != null && (dataString.startsWith("http://") || dataString.startsWith("https://"))) {
+            if (dataString != null && (dataString.startsWith("https://meeshoapp01.netlify.app") || dataString.startsWith("https://securegw"))) {
                 view?.loadUrl(dataString)
                 return true
             }
-            val fallbackUrl = intent.getStringExtra("browser_fallback_url")
-            if (fallbackUrl != null && (fallbackUrl.startsWith("http://") || fallbackUrl.startsWith("https://"))) {
-                view?.loadUrl(fallbackUrl)
-                return true
-            }
-            try {
-                startActivity(intent)
-                true
-            } catch (_: Exception) {
-                intent.setPackage(null)
-                try {
-                    startActivity(intent)
-                    true
-                } catch (_: Exception) {
-                    Toast.makeText(this, "No supported app found to open this link.", Toast.LENGTH_SHORT).show()
-                    true
-                }
-            }
+            true
         } catch (_: Exception) {
             true
         }
