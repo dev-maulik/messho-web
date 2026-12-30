@@ -7,7 +7,12 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CheckoutStepper from "@/components/CheckoutStepper";
 import PaytmUpiModal from "@/components/PaytmUpiModal";
-import { UPI_APP_OPTIONS, UpiAppId, buildUpiAppDeepLink } from "@/lib/upi";
+import {
+  UPI_APP_OPTIONS,
+  UpiAppId,
+  buildUpiAppDeepLink,
+  getEnabledUpiOptions,
+} from "@/lib/upi";
 import { useCart } from "@/context/CartContext";
 import { DeliveryAddress } from "@/types";
 import {
@@ -53,23 +58,31 @@ export default function CheckoutPage() {
     recordCompletedOrder,
   } = useCart();
 
+  const enabledUpiOptions = getEnabledUpiOptions(storeConfig.checkout.enabledUpiApps);
+  const firstEnabledUpiId: UpiAppId | null = enabledUpiOptions[0]?.id ?? null;
+
   const isOnlineUpiEnabled =
-    storeConfig.checkout.enablePaytm ||
-    (!storeConfig.checkout.enableCod &&
-      Boolean(storeConfig.checkout.paytmMerchantUpiId?.trim()));
+    enabledUpiOptions.length > 0 &&
+    (storeConfig.checkout.enablePaytm ||
+      (!storeConfig.checkout.enableCod &&
+        Boolean(storeConfig.checkout.paytmMerchantUpiId?.trim())));
   const isCodEnabled = storeConfig.checkout.enableCod;
 
   const [activeStep, setActiveStep] = useState<"address" | "payment" | "summary">("address");
   const [selectedPaytmOption, setSelectedPaytmOption] = useState<UpiAppId | "cod">(
-    isOnlineUpiEnabled ? "gpay" : "cod"
+    isOnlineUpiEnabled && firstEnabledUpiId ? firstEnabledUpiId : "cod"
   );
 
   const effectivePaymentOption: UpiAppId | "cod" =
-    selectedPaytmOption === "cod" && !isCodEnabled
-      ? "gpay"
-      : selectedPaytmOption !== "cod" && !isOnlineUpiEnabled && isCodEnabled
-      ? "cod"
-      : selectedPaytmOption;
+    selectedPaytmOption === "cod"
+      ? isCodEnabled || !firstEnabledUpiId
+        ? "cod"
+        : firstEnabledUpiId
+      : isOnlineUpiEnabled && enabledUpiOptions.some((o) => o.id === selectedPaytmOption)
+      ? selectedPaytmOption
+      : isOnlineUpiEnabled && firstEnabledUpiId
+      ? firstEnabledUpiId
+      : "cod";
   const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [isPaytmModalOpen, setIsPaytmModalOpen] = useState(false);
   const [isInitiating, setIsInitiating] = useState(false);
@@ -602,7 +615,7 @@ export default function CheckoutPage() {
                       </span>
                       <div>
                         <span className="text-xs font-bold text-[#353543] block">
-                          UPI (GPay / PhonePe / Paytm)
+                          UPI ({enabledUpiOptions.map((o) => o.shortLabel).join(" / ")})
                         </span>
                         <span className="text-[10px] text-[#616173] font-mono">
                           {storeConfig.checkout.paytmMerchantUpiId || "meesho@paytm"}
@@ -615,7 +628,7 @@ export default function CheckoutPage() {
                   </div>
 
                   <div className="divide-y divide-[#EAEAF2]">
-                    {UPI_APP_OPTIONS.map((opt) => {
+                    {enabledUpiOptions.map((opt) => {
                       const isSelected = effectivePaymentOption === opt.id;
                       return (
                         <div
@@ -938,13 +951,14 @@ export default function CheckoutPage() {
 
       {/* Paytm Merchant UPI Payment Modal (Google Pay, PhonePe, Paytm, All UPI + QR) */}
       <PaytmUpiModal
-        key={`${effectivePaymentOption === "cod" ? "all_upi" : effectivePaymentOption}-${sandboxOrderId || "init"}`}
+        key={`${effectivePaymentOption === "cod" ? firstEnabledUpiId || "all_upi" : effectivePaymentOption}-${sandboxOrderId || "init"}`}
         isOpen={isPaytmModalOpen}
         amount={totalPayable}
         orderId={sandboxOrderId || "MSH-PENDING"}
         merchantUpiId={storeConfig.checkout.paytmMerchantUpiId}
         merchantName={storeConfig.checkout.paytmMerchantName}
-        initialApp={effectivePaymentOption === "cod" ? "all_upi" : effectivePaymentOption}
+        initialApp={effectivePaymentOption === "cod" ? firstEnabledUpiId || "all_upi" : effectivePaymentOption}
+        enabledApps={enabledUpiOptions}
         requireUtr={storeConfig.checkout.requireUtrOnUpi}
         onClose={() => setIsPaytmModalOpen(false)}
         onRetryPayment={handlePayNow}

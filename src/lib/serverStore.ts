@@ -68,6 +68,10 @@ export function mergeConfigWithDefaults(
     checkout: {
       ...DEFAULT_STORE_CONFIG.checkout,
       ...(partial.checkout || {}),
+      enabledUpiApps: {
+        ...DEFAULT_STORE_CONFIG.checkout.enabledUpiApps,
+        ...(partial.checkout?.enabledUpiApps || {}),
+      },
     },
     defaultSeller: {
       ...DEFAULT_STORE_CONFIG.defaultSeller,

@@ -75,8 +75,7 @@ class MainActivity : AppCompatActivity() {
         removeNotifBanner()
         if (granted) {
             NotificationHelper.ensureChannel(this)
-            DealNotificationWorker.schedule(this)
-            DealNotificationWorker.enqueueOneTime(this, 5L)
+            DealNotificationWorker.scheduleAndTriggerIfDue(this, delaySeconds = 5L)
             Toast.makeText(this, "Notifications enabled!", Toast.LENGTH_SHORT).show()
         }
     }
@@ -206,7 +205,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         NotificationHelper.ensureChannel(this)
-        DealNotificationWorker.schedule(this)
+        DealNotificationWorker.scheduleAndTriggerIfDue(this, delaySeconds = 8L)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())

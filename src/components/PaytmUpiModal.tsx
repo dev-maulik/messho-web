@@ -19,6 +19,7 @@ import {
 import {
   UPI_APP_OPTIONS,
   UpiAppId,
+  UpiAppOption,
   buildGenericUpiUrl,
   buildUpiAppDeepLink,
 } from "@/lib/upi";
@@ -33,6 +34,7 @@ interface PaytmUpiModalProps {
   merchantUpiId: string;
   merchantName: string;
   initialApp: UpiAppId;
+  enabledApps?: UpiAppOption[];
   requireUtr: boolean;
   onClose: () => void;
   onRetryPayment?: () => Promise<void> | void;
@@ -46,11 +48,16 @@ export default function PaytmUpiModal({
   merchantUpiId,
   merchantName,
   initialApp,
+  enabledApps,
   requireUtr,
   onClose,
   onRetryPayment,
   onConfirmPayment,
 }: PaytmUpiModalProps) {
+  const visibleApps = useMemo(
+    () => (enabledApps && enabledApps.length > 0 ? enabledApps : UPI_APP_OPTIONS),
+    [enabledApps]
+  );
   const [selectedApp, setSelectedApp] = useState<UpiAppId>(initialApp);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copied, setCopied] = useState(false);
@@ -66,8 +73,8 @@ export default function PaytmUpiModal({
   const completedRef = useRef(false);
 
   const activeApp = useMemo(
-    () => UPI_APP_OPTIONS.find((a) => a.id === selectedApp) || UPI_APP_OPTIONS[3],
-    [selectedApp]
+    () => visibleApps.find((a) => a.id === selectedApp) || visibleApps[0],
+    [visibleApps, selectedApp]
   );
 
   const effectiveUpiId = merchantUpiId.trim() || "meesho@paytm";
@@ -515,39 +522,44 @@ export default function PaytmUpiModal({
               </div>
             )}
 
-            {/* 4 App Switcher Pills */}
-            <div>
-              <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">
-                Choose UPI App
-              </p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {UPI_APP_OPTIONS.map((app) => {
-                  const isSelected = selectedApp === app.id;
-                  return (
-                    <button
-                      key={app.id}
-                      type="button"
-                      onClick={() => setSelectedApp(app.id)}
-                      className={`py-2 px-1 rounded-xl border-2 text-center transition cursor-pointer ${
-                        isSelected
-                          ? "border-[#540945] bg-[#FDF4FA]"
-                          : "border-gray-200 bg-white hover:border-gray-300"
-                      }`}
-                    >
-                      <span
-                        style={{ color: app.accentColor }}
-                        className="block text-[11px] font-black leading-tight"
+            {/* Enabled App Switcher Pills */}
+            {visibleApps.length > 1 && (
+              <div>
+                <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">
+                  Choose UPI App
+                </p>
+                <div
+                  style={{ gridTemplateColumns: `repeat(${visibleApps.length}, minmax(0, 1fr))` }}
+                  className="grid gap-1.5"
+                >
+                  {visibleApps.map((app) => {
+                    const isSelected = selectedApp === app.id;
+                    return (
+                      <button
+                        key={app.id}
+                        type="button"
+                        onClick={() => setSelectedApp(app.id)}
+                        className={`py-2 px-1 rounded-xl border-2 text-center transition cursor-pointer ${
+                          isSelected
+                            ? "border-[#540945] bg-[#FDF4FA]"
+                            : "border-gray-200 bg-white hover:border-gray-300"
+                        }`}
                       >
-                        {app.badgeText}
-                      </span>
-                      <span className="block text-[10px] text-gray-600 font-semibold mt-0.5 truncate">
-                        {app.shortLabel}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span
+                          style={{ color: app.accentColor }}
+                          className="block text-[11px] font-black leading-tight"
+                        >
+                          {app.badgeText}
+                        </span>
+                        <span className="block text-[10px] text-gray-600 font-semibold mt-0.5 truncate">
+                          {app.shortLabel}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* QR Code & Merchant UPI ID */}
             <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex flex-col items-center text-center">

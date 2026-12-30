@@ -99,9 +99,12 @@ export interface SaleBannerConfig {
   gradientTo: string;
 }
 
+export type UpiAppId = "gpay" | "phonepe" | "paytm" | "all_upi";
+
 export interface CheckoutConfig {
   enablePaytm: boolean;
   enableCod: boolean;
+  enabledUpiApps: Record<UpiAppId, boolean>;
   paytmMerchantUpiId: string;
   paytmMerchantName: string;
   requireUtrOnUpi: boolean;

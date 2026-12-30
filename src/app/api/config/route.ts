@@ -53,6 +53,10 @@ export async function PUT(req: Request) {
       checkout: {
         ...existing.config.checkout,
         ...(body.checkout || {}),
+        enabledUpiApps: {
+          ...existing.config.checkout.enabledUpiApps,
+          ...(body.checkout?.enabledUpiApps || {}),
+        },
       },
       defaultSeller: {
         ...existing.config.defaultSeller,

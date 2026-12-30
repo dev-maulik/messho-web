@@ -16,6 +16,12 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   checkout: {
     enablePaytm: true,
     enableCod: true,
+    enabledUpiApps: {
+      gpay: true,
+      phonepe: true,
+      paytm: true,
+      all_upi: true,
+    },
     paytmMerchantUpiId: "meesho@paytm",
     paytmMerchantName: "Meesho Store",
     requireUtrOnUpi: false,

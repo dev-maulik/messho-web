@@ -127,7 +127,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (savedOrders) setOrders(JSON.parse(savedOrders));
 
         const savedConfig = localStorage.getItem("meesho_store_config");
-        if (savedConfig) setStoreConfig(JSON.parse(savedConfig));
+        if (savedConfig) {
+          const parsedConfig = JSON.parse(savedConfig) as StoreConfig;
+          setStoreConfig({
+            ...DEFAULT_STORE_CONFIG,
+            ...parsedConfig,
+            checkout: {
+              ...DEFAULT_STORE_CONFIG.checkout,
+              ...(parsedConfig.checkout || {}),
+              enabledUpiApps: {
+                ...DEFAULT_STORE_CONFIG.checkout.enabledUpiApps,
+                ...(parsedConfig.checkout?.enabledUpiApps || {}),
+              },
+            },
+          });
+        }
 
         await Promise.all([refreshProducts(), refreshConfig()]);
 

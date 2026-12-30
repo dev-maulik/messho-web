@@ -1,4 +1,5 @@
-export type UpiAppId = "gpay" | "phonepe" | "paytm" | "all_upi";
+import { UpiAppId } from "@/types";
+export type { UpiAppId };
 
 export interface UpiAppOption {
   id: UpiAppId;
@@ -43,6 +44,13 @@ export const UPI_APP_OPTIONS: UpiAppOption[] = [
     badgeText: "UPI / QR",
   },
 ];
+
+export function getEnabledUpiOptions(
+  enabledMap?: Partial<Record<UpiAppId, boolean>> | null
+): UpiAppOption[] {
+  if (!enabledMap) return UPI_APP_OPTIONS;
+  return UPI_APP_OPTIONS.filter((opt) => enabledMap[opt.id] !== false);
+}
 
 function encodeUtf8Base64(value: string): string {
   if (typeof TextEncoder !== "undefined") {

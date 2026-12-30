@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { CouponConfig, StoreConfig } from "@/types";
 import { ActionResult } from "@/context/CartContext";
 import { DEFAULT_STORE_CONFIG } from "@/data/defaultConfig";
+import { UPI_APP_OPTIONS } from "@/lib/upi";
 import {
   Save,
   Plus,
@@ -562,6 +563,60 @@ export default function StoreConfigManager({
               />
               Enable Cash on Delivery (COD)
             </label>
+          </div>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-gray-700">
+                Show UPI Payment Options at Checkout
+              </span>
+              <span className="text-[10px] text-gray-500">
+                Toggle GPay, PhonePe, Paytm &amp; All UPI
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {UPI_APP_OPTIONS.map((opt) => {
+                const checked = draft.checkout.enabledUpiApps?.[opt.id] ?? true;
+                return (
+                  <label
+                    key={opt.id}
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+                      !draft.checkout.enablePaytm
+                        ? "opacity-50 bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed"
+                        : checked
+                        ? "bg-white border-[#540945]/40 text-gray-900 shadow-2xs"
+                        : "bg-gray-100/70 border-gray-200 text-gray-400"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={!draft.checkout.enablePaytm}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          checkout: {
+                            ...draft.checkout,
+                            enabledUpiApps: {
+                              ...DEFAULT_STORE_CONFIG.checkout.enabledUpiApps,
+                              ...(draft.checkout.enabledUpiApps || {}),
+                              [opt.id]: e.target.checked,
+                            },
+                          },
+                        })
+                      }
+                      className="accent-[#540945] w-4 h-4"
+                    />
+                    <span
+                      style={{ color: checked && draft.checkout.enablePaytm ? opt.accentColor : undefined }}
+                      className="font-bold truncate"
+                    >
+                      {opt.name}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
