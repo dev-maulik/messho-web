@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, X } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -22,6 +22,10 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
     freeUnitsByKey,
     totalPayable,
   } = useCart();
+
+  useEffect(() => {
+    router.prefetch("/cart");
+  }, [router]);
 
   if (!isOpen) return null;
 

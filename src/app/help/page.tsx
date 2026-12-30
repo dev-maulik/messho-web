@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
+import CartDrawer from "@/components/CartDrawer";
 import { useCart } from "@/context/CartContext";
 import {
   ArrowLeft,
@@ -89,6 +90,7 @@ export default function HelpPage() {
   const { cartCount, wishlist } = useCart();
   const [query, setQuery] = useState("");
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
   const filteredFaqs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -128,14 +130,19 @@ export default function HelpPage() {
                 </span>
               )}
             </Link>
-            <Link href="/cart" className="p-1 text-[#9F2089] relative" aria-label="Cart">
+            <button
+              type="button"
+              onClick={() => setCartDrawerOpen(true)}
+              className="p-1 text-[#9F2089] relative cursor-pointer"
+              aria-label="Cart"
+            >
               <ShoppingCart className="w-5 h-5 text-[#9F2089]" />
               {cartCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-[#9F2089] text-white text-[9px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
-            </Link>
+            </button>
           </div>
         </div>
       </header>
@@ -376,6 +383,7 @@ export default function HelpPage() {
         </section>
       </main>
 
+      <CartDrawer isOpen={cartDrawerOpen} onClose={() => setCartDrawerOpen(false)} />
       <BottomNav />
     </div>
   );

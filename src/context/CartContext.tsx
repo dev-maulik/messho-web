@@ -264,13 +264,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const addToCart = (product: Product, selectedSize?: string, quantity = 1) => {
     const size = selectedSize || product.sizes[0] || "Free Size";
     setCart((prev) => {
-      const existingIndex = prev.findIndex(
+      const exists = prev.some(
         (item) => item.product.id === product.id && item.selectedSize === size
       );
-      if (existingIndex > -1) {
-        const updated = [...prev];
-        updated[existingIndex].quantity += quantity;
-        return updated;
+      if (exists) {
+        // Do not auto-increment when item is already in cart; only the '+' control increases count
+        return prev;
       }
       return [...prev, { product, selectedSize: size, quantity }];
     });

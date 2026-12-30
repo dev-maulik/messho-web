@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Star, Heart, ChevronsRight, ShieldCheck } from "lucide-react";
@@ -15,11 +15,18 @@ interface ProductCardProps {
 export default function ProductCard({ product }: ProductCardProps) {
   const router = useRouter();
   const { wishlist, toggleWishlist, addToCart } = useCart();
+  const [isBuying, setIsBuying] = useState(false);
   const isWishlisted = wishlist.includes(product.id);
+
+  useEffect(() => {
+    router.prefetch("/checkout");
+  }, [router]);
 
   const handleBuyNow = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isBuying || !product.inStock) return;
+    setIsBuying(true);
     addToCart(product, product.sizes[0] || "Free Size", 1);
     router.push("/checkout");
   };
@@ -98,11 +105,13 @@ export default function ProductCard({ product }: ProductCardProps) {
         <button
           type="button"
           onClick={handleBuyNow}
-          disabled={!product.inStock}
-          className="w-full h-9 bg-[#B01C95] hover:bg-[#8E1577] text-white font-bold text-xs rounded-md flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer disabled:opacity-50"
+          disabled={!product.inStock || isBuying}
+          className="w-full h-9 bg-[#B01C95] hover:bg-[#8E1577] text-white font-bold text-xs rounded-md flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer disabled:opacity-65"
         >
           <ChevronsRight className="w-4 h-4 stroke-[2.5]" />
-          <span>{product.inStock ? "Buy Now" : "Out of Stock"}</span>
+          <span>
+            {!product.inStock ? "Out of Stock" : isBuying ? "Opening..." : "Buy Now"}
+          </span>
         </button>
 
         {/* Bottom Rating Pill + mTrusted Badge */}

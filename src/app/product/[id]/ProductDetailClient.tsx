@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import OfferTimer from "@/components/OfferTimer";
+import CartDrawer from "@/components/CartDrawer";
 import { useCart } from "@/context/CartContext";
 import {
   Star,
@@ -40,8 +41,14 @@ export default function ProductDetailClient({ id }: { id: string }) {
   const [pincode, setPincode] = useState("");
   const [pincodeStatus, setPincodeStatus] = useState<string | null>(null);
   const [addedAlert, setAddedAlert] = useState(false);
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const [isBuying, setIsBuying] = useState(false);
 
   const isWishlisted = wishlist.includes(product.id);
+
+  useEffect(() => {
+    router.prefetch("/checkout");
+  }, [router]);
 
   // Other products for "Products For You" section
   const otherProducts = useMemo(() => {
@@ -50,11 +57,12 @@ export default function ProductDetailClient({ id }: { id: string }) {
 
   const handleAddToCart = () => {
     addToCart(product, selectedSize, 1);
-    setAddedAlert(true);
-    setTimeout(() => setAddedAlert(false), 2500);
+    setCartDrawerOpen(true);
   };
 
   const handleBuyNow = () => {
+    if (isBuying) return;
+    setIsBuying(true);
     addToCart(product, selectedSize, 1);
     router.push("/checkout");
   };
@@ -133,9 +141,10 @@ export default function ProductDetailClient({ id }: { id: string }) {
               />
             </button>
 
-            <Link
-              href="/cart"
-              className="p-1.5 text-[#353543] hover:text-[#9F2089] relative"
+            <button
+              type="button"
+              onClick={() => setCartDrawerOpen(true)}
+              className="p-1.5 text-[#353543] hover:text-[#9F2089] relative cursor-pointer"
               aria-label="Cart"
             >
               <ShoppingCart className="w-5 h-5" />
@@ -144,7 +153,7 @@ export default function ProductDetailClient({ id }: { id: string }) {
                   {cartCount}
                 </span>
               )}
-            </Link>
+            </button>
           </div>
         </div>
       </header>
@@ -198,17 +207,6 @@ export default function ProductDetailClient({ id }: { id: string }) {
                   Best Seller
                 </div>
               )}
-              <button
-                onClick={() => toggleWishlist(product.id)}
-                className="absolute top-3 right-3 p-2 rounded-full bg-white/95 shadow hover:scale-110 transition cursor-pointer"
-                aria-label="Toggle wishlist"
-              >
-                <Heart
-                  className={`w-4 h-4 ${
-                    isWishlisted ? "fill-[#ED3843] text-[#ED3843]" : "text-[#616173]"
-                  }`}
-                />
-              </button>
             </div>
           </div>
 
@@ -221,18 +219,6 @@ export default function ProductDetailClient({ id }: { id: string }) {
                   {product.name}
                 </h1>
                 <div className="flex items-center gap-3 flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => toggleWishlist(product.id)}
-                    className="sm:hidden text-[#616173] flex flex-col items-center gap-0.5 text-[10px] cursor-pointer"
-                  >
-                    <Heart
-                      className={`w-4 h-4 ${
-                        isWishlisted ? "fill-[#ED3843] text-[#ED3843]" : ""
-                      }`}
-                    />
-                    <span>Wishlist</span>
-                  </button>
                   <button
                     type="button"
                     onClick={handleShare}
@@ -429,10 +415,11 @@ export default function ProductDetailClient({ id }: { id: string }) {
               </button>
               <button
                 onClick={handleBuyNow}
-                className="flex-1 bg-[#9F2089] hover:bg-[#570D48] text-white font-bold py-3 rounded-lg text-sm transition shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                disabled={isBuying}
+                className="flex-1 bg-[#9F2089] hover:bg-[#570D48] text-white font-bold py-3 rounded-lg text-sm transition shadow-md flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-65"
               >
                 <ChevronsRight className="w-4 h-4" />
-                <span>Buy Now</span>
+                <span>{isBuying ? "Opening Checkout..." : "Buy Now"}</span>
               </button>
             </div>
           </div>
@@ -483,13 +470,15 @@ export default function ProductDetailClient({ id }: { id: string }) {
         </button>
         <button
           onClick={handleBuyNow}
-          className="flex-1 bg-[#9F2089] active:bg-[#570D48] text-white font-bold py-2.5 rounded-lg text-xs transition shadow-sm flex items-center justify-center gap-1 cursor-pointer"
+          disabled={isBuying}
+          className="flex-1 bg-[#9F2089] active:bg-[#570D48] text-white font-bold py-2.5 rounded-lg text-xs transition shadow-sm flex items-center justify-center gap-1 cursor-pointer disabled:opacity-65"
         >
           <ChevronsRight className="w-4 h-4" />
-          <span>Buy Now</span>
+          <span>{isBuying ? "Opening..." : "Buy Now"}</span>
         </button>
       </div>
 
+      <CartDrawer isOpen={cartDrawerOpen} onClose={() => setCartDrawerOpen(false)} />
       <Footer />
     </div>
   );

@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
+import CartDrawer from "@/components/CartDrawer";
 import { useCart } from "@/context/CartContext";
 import { ArrowLeft, Heart, ShoppingCart, X, ArrowRight } from "lucide-react";
 
@@ -20,6 +21,7 @@ export default function CategoriesPage() {
   );
 
   const [selectedCategoryName, setSelectedCategoryName] = useState<string>("");
+  const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const currentCategory = useMemo(() => {
     const found = activeCategories.find((c) => c.name === selectedCategoryName);
     return found || activeCategories[0] || null;
@@ -66,9 +68,10 @@ export default function CategoriesPage() {
                 </span>
               )}
             </Link>
-            <Link
-              href="/cart"
-              className="p-1 text-[#9F2089] relative"
+            <button
+              type="button"
+              onClick={() => setCartDrawerOpen(true)}
+              className="p-1 text-[#9F2089] relative cursor-pointer"
               aria-label="Cart"
             >
               <ShoppingCart className="w-5 h-5 text-[#9F2089]" />
@@ -77,7 +80,7 @@ export default function CategoriesPage() {
                   {cartCount}
                 </span>
               )}
-            </Link>
+            </button>
           </div>
         </div>
       </header>
@@ -182,6 +185,7 @@ export default function CategoriesPage() {
         </main>
       </div>
 
+      <CartDrawer isOpen={cartDrawerOpen} onClose={() => setCartDrawerOpen(false)} />
       <BottomNav />
     </div>
   );

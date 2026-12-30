@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description:
     "Shop sarees, kurtis, dresses, men fashion, electronics, and home essentials at wholesale prices with free delivery and Cash on Delivery.",
   icons: {
-    icon: "/favicon.ico",
+    icon: "/branding/app-icon-512.png",
   },
 };
 
